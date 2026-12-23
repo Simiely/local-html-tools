@@ -45,7 +45,7 @@ def verify(strict=False):
         check(len(agents.split('\n')) <= 150, 'AGENTS.md 超过 150 行门面阈值', errs)
         if strict:
             import subprocess
-            r = subprocess.run(['git','-C',str(ROOT),'cat-file','-e',m.group(2)+'^{commit}'],capture_output=True)
+            r = subprocess.run(['git','-c','safe.directory=*','-C',str(ROOT),'cat-file','-e',m.group(2)+'^{commit}'],capture_output=True)
             check(r.returncode == 0, f"基线 commit {m.group(2)} 在本仓历史中不可达", errs)
         else:
             skips.append(f"基线 {m.group(2)} 仅校验格式（深验用 --strict-baseline）")
@@ -68,12 +68,10 @@ def main():
     if a.self_test:
         # 正对照：把基线行改坏（内存副本），确认 verify 会报错
         orig = (ROOT/'AGENTS.md').read_text(encoding='utf-8')
-        import tempfile, shutil
-        with tempfile.TemporaryDirectory() as td:
-            shutil.copytree(ROOT, Path(td)/'repo', ignore=shutil.ignore_patterns('.git'))
-        # 直接在真实文件上做一次可恢复的正对照
+        # 正对照：把基线行整行替换为无日期/无 hash 的坏行，再恢复
+        broken = re.sub(r'> 📌 \*\*文档基线\*\*[^\n]*', '> 📌 **文档基线**：未完成', orig, count=1)
         try:
-            (ROOT/'AGENTS.md').write_text(orig.replace('`', "'", 1), encoding='utf-8')
+            (ROOT/'AGENTS.md').write_text(broken, encoding='utf-8')
             errs, _ = verify()
             hit = any('基线行' in e for e in errs)
         finally:
