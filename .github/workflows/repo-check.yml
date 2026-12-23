@@ -62,7 +62,21 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install chromium --with-deps
-          echo "CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
+          P=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          test -x "$P" && echo "chromium ready: $P" || echo "::warning::chromium executable missing: $P"
+          echo "CHROMIUM_PATH=$P" >> "$GITHUB_ENV"
           echo "NODE_PATH=$GITHUB_WORKSPACE/node_modules" >> "$GITHUB_ENV"
       - name: Release gate (17 checks, single entry)
-        run: python tests/gate_release.py
+        run: |
+          set +e
+          python tests/gate_release.py > gate.out 2>&1
+          code=$?
+          grep -E '^FAIL' gate.out | while IFS= read -r line; do echo "::error::$line"; done
+          tail -30 gate.out
+          exit $code
+      - name: Upload gate log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-log
+          path: gate.out

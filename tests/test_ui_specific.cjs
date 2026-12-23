@@ -9,7 +9,7 @@ const ok=(n,d)=>{results.push({n,p:1,d});console.log('PASS  '+n+(d?'  | '+d:''))
 const bad=(n,d)=>{results.push({n,p:0,d});console.log('FAIL  '+n+'  | '+d);};
 
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
  const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1600,height:900}});
  const page=await ctx.newPage();
  const errs=[],net=[];

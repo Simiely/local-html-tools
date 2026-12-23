@@ -9,7 +9,7 @@ function ok(name, detail){ results.push({name, status:'PASS', detail:detail||''}
 function fail(name, e){ results.push({name, status:'FAIL', detail:String(e)}); console.log('FAIL  '+name+'  | '+e); }
 
 async function run(){
-  const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium', args:['--no-sandbox']});
+  const browser = await chromium.launch({headless:true, executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined), args:['--no-sandbox']});
   const ctx = await browser.newContext({acceptDownloads:true, viewport:{width:1600,height:1200}});
   const page = await ctx.newPage();
   const errors=[];

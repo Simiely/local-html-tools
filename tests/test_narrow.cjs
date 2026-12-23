@@ -8,7 +8,7 @@ const WIDTHS=[240,280,320,360,390,430,480,520,521,560,600,760,1200,1600];
 const R=[];const ok=(n,d)=>{R.push({n,p:1,d});console.log('PASS  '+n+(d?'  | '+d:''));};
 const bad=(n,d)=>{R.push({n,p:0,d});console.log('FAIL  '+n+'  | '+d);};
 (async()=>{
- const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+ const b=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
  const rows=[];
  for(const w of WIDTHS){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:w,height:800},deviceScaleFactor:2});

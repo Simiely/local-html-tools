@@ -3,7 +3,7 @@ const ROOT=require('path').resolve(__dirname,'..');
 const {chromium}=require('playwright');
 const DIR=ROOT+'/tests/fixtures';
 (async()=>{
- const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+ const b=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
  for(const [tag,url] of [['单容器前','file://'+ROOT+'/tests/baselines/图片裁剪工具_满分版.html'],
                         ['单容器版','file://'+ROOT+'/apps/image-cropper/图片裁剪工具.html']]){
   const c=await b.newContext({viewport:{width:1600,height:1200}});

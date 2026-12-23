@@ -77,7 +77,7 @@ async function run(b,url,tag){
 }
 
 (async()=>{
- const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+ const b=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
  const A=await run(b,BASE,'逐条补丁基线'),B=await run(b,MECH,'单一契约版');
  console.log('\n=== A/B 量化 ===');
  console.log('基线:',JSON.stringify({cls:A.cls,long:A.long,contrast:A.contrast,tabHasDrop:A.tab.includes('drop'),

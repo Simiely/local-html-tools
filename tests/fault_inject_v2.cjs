@@ -9,7 +9,7 @@ const TAG=process.argv[3]||'满分版';
 const OUT=process.argv[4]||'full';
 
 (async()=>{
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
   const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1600,height:1200}});
   const page=await ctx.newPage();
   const errs=[];

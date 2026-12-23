@@ -9,7 +9,7 @@ const fail=(n,e)=>{out.push({n,s:'FAIL',d:String(e)});console.log('FAIL  '+n+'  
 const assert=require('assert');
 
 (async()=>{
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
 
   /* ===== 场景 1：模拟 WebKit——toBlob 请求 WebP 静默回落 PNG ===== */
   {

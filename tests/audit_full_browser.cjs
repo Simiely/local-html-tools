@@ -7,7 +7,7 @@ const URL='file://'+ROOT+'/apps/image-cropper/图片裁剪工具.html';
 const R=[];const ok=(n,d,g='L2')=>{R.push({n,p:1,d,g});console.log('PASS  '+n+'  | '+d);};
 const bad=(n,d,g='L2')=>{R.push({n,p:0,d,g});console.log('FAIL  '+n+'  | '+d);};
 (async()=>{
- const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});
+ const b=await chromium.launch({headless:true,executablePath:(process.env.CHROMIUM_PATH&&require('fs').existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(require('fs').existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined),args:['--no-sandbox']});
  const c=await b.newContext({acceptDownloads:true,viewport:{width:1600,height:900},deviceScaleFactor:1});
  const p=await c.newPage();
  const errs=[],cons=[],net=[];
