@@ -76,6 +76,7 @@ jobs:
           exit $code
       - name: Upload gate log
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: gate-log
