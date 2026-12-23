@@ -1,0 +1,20 @@
+{
+  "code": [
+    {
+      "truth": "apps/image-cropper/图片裁剪工具.html",
+      "patterns": [
+        "id=\"([a-zA-Z][a-zA-Z0-9_-]*)\""
+      ],
+      "token_pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$",
+      "docs": [],
+      "co_change": true,
+      "co_change_docs": [
+        "README.md",
+        "DEVELOPMENT.md",
+        "CHANGELOG.md",
+        "apps/image-cropper/README.md"
+      ]
+    }
+  ],
+  "knowledge": []
+}

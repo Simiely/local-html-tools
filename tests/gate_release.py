@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""一键发布门禁：构建链幂等 + 静态门禁 + 8 套回归 + 17 项矩阵 + A/B + 契约门禁 + 无退化复核。
+任一失败即非零退出；输出可直接作为发布证据台账。"""
+import subprocess, re, os, sys, json, time, pathlib
+if pathlib.Path('/opt/yb/runtimes/node/24/lib/node_modules').exists():
+    os.environ.setdefault('NODE_PATH','/opt/yb/runtimes/node/24/lib/node_modules')
+ENV=dict(os.environ)
+ROOT=str(pathlib.Path(__file__).resolve().parents[1])
+def run(name,cmd,expect):
+ t=time.time()
+ r=subprocess.run(cmd,shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True)
+ out=r.stdout+r.stderr
+ m=re.findall(expect,out)
+ ok=bool(m) and r.returncode==0
+ print(('PASS  ' if ok else 'FAIL  ')+name+'  | '+(m[-1] if m else out.strip()[-220:]).strip())
+ if not ok: print('       ---- 输出尾部 ----\n'+'\n'.join(out.strip().split('\n')[-8:]))
+ return {'name':name,'ok':ok,'match':m[-1] if m else '','code':r.returncode,'sec':round(time.time()-t,1)}
+
+R=[]
+# 1 构建链幂等（防止重跑回退修复）
+R.append(run('K1 构建链幂等：重跑不回退契约修复','python3 tests/build_ui_refactor.py',r'与当前产品一致: (True)'))
+# 2 静态门禁
+R.append(run('K2 静态门禁 20 项','python3 tests/audit_full_static.py',r'=== 静态 (\d+/\d+) PASS ==='))
+# 3 8 套回归
+for f in ['test_cropper','test_edge','test_ui_specific','test_new_features','test_warm_layout',
+          'test_full_edge','test_ui_settle','test_narrow']:
+ R.append(run('K3 回归 '+f,'node tests/'+f+'.cjs',r'====[^\n]*?(\d+/\d+) PASS ===='))
+# 4 17 项故障注入矩阵
+R.append(run('K4 故障注入增强矩阵','node tests/fault_inject_v2.cjs "file://'+ROOT+'/apps/image-cropper/图片裁剪工具.html" "落地版" v2_release',
+             r'====[^\n]*?(\d+/\d+) PASS ===='))
+# 5 A/B 8/8（含新增入口考验与契约变异 4/4）
+R.append(run('K5 复审 A/B（新增入口考验 + 契约变异 4/4）','node tests/test_contract_ab.cjs',
+             r'==== 复审 A/B : (\d+/\d+) PASS ===='))
+# 6 边际成本（机制收益不随实例衰减）
+R.append(run('K6 边际成本 4N→0','node tests/test_marginal_cost.cjs',r'总判定: (PASS)[^\n]*'))
+# 7 常驻契约门禁
+R.append(run('K7 常驻契约门禁 7 项','node tests/test_release_contract.cjs',r'==== 常驻契约门禁 : (\d+/\d+) PASS ===='))
+# 8 内核无退化：WGC / 纯逻辑 / 插桩 / 覆盖率
+g=subprocess.run('python3 tests/_final_gate.py',shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True).stdout
+wgc=re.search(r'WGC: ([\d.]+) %',g);sa=re.search(r'st 直接赋值: (\d+)',g)
+ok=bool(wgc and float(wgc.group(1))==100 and sa and sa.group(1)=='0')
+print(('PASS  ' if ok else 'FAIL  ')+'K8 内核门禁 WGC 100% / st 直接赋值 0  | WGC='+(wgc.group(1) if wgc else '?')+' st='+(sa.group(1) if sa else '?'))
+R.append({'name':'K8 内核门禁','ok':ok,'match':''})
+pl=subprocess.run('node tests/pure_logic_test.cjs',shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True).stdout
+a=re.search(r'断言数: (\d+) \| 失败: (\d+)',pl)
+ok=bool(a and int(a.group(2))==0)
+print(('PASS  ' if ok else 'FAIL  ')+'K9 纯逻辑断言（Node 无 jsdom）  | '+(a.group(0) if a else pl.strip()[-120:]))
+R.append({'name':'K9 纯逻辑','ok':ok,'match':a.group(0) if a else ''})
+rd=subprocess.run('node tests/_container_render.cjs',shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True).stdout
+last=[l for l in rd.strip().split('\n') if l.strip()][-1]
+ok='layout 读 3 次' in rd and 'DOM 写 0.005 次' in rd
+print(('PASS  ' if ok else 'FAIL  ')+'K10 合帧插桩（同帧 1000 次 move）  | '+last.strip()[:150])
+R.append({'name':'K10 合帧插桩','ok':ok,'match':last})
+
+p=sum(1 for x in R if x['ok']);n=len(R)
+print('\n==== 发布门禁 : '+str(p)+'/'+str(n)+' PASS ====')
+json.dump(R,open(ROOT+'/tests/fixtures/release_gate.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
+sys.exit(0 if p==n else 1)

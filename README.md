@@ -1,0 +1,37 @@
+# local-html-tools · 本地单文件 HTML 工具集合
+
+零依赖、零联网、`file://` 双击即用的单文件 HTML 工具集合。每个工具独占一个子目录，互不共享构建链。
+
+## 程序清单
+
+| 程序 | 目录 | 说明 |
+|---|---|---|
+| 图片裁剪工具 | [apps/image-cropper/](apps/image-cropper/README.md) | 裁剪 / 比例锁 / 格式转换 / 压缩 / 局部放大镜；Windows · macOS · 鸿蒙通用 |
+
+新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。
+
+## 快速开始
+
+打开 `apps/image-cropper/图片裁剪工具.html` 即可使用，无需安装、无需联网、图片不出设备。
+
+维护者：
+
+```bash
+python -m pip install -r requirements.txt
+python tools/repo-kit/check_repo.py --root .
+python tools/repo-kit/generate.py --root . --check
+pwsh tools/update-repo-kit.ps1 -Check
+python tests/gate_release.py
+```
+
+## 文档
+
+- [AGENTS.md](AGENTS.md) — AI / 维护者入口：技术栈、关键坑、约定、命令
+- [DEVELOPMENT.md](DEVELOPMENT.md) — 架构说明与关键问题记录
+- [CHANGELOG.md](CHANGELOG.md) — 版本历史
+- [docs/index.md](docs/index.md) — 生成索引与文档导航
+
+## 边界
+
+由 `knowledge-base/模板库/新项目模板` 的 `monorepo` profile 初始化，遵循单项目规范 v3.0.0。
+机器只保结构、链接、真源与新鲜度；语义正确性靠人审。

@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片裁剪 · 本地单文件工具</title>
+<!--
+  图片裁剪工具（Windows / macOS / HarmonyOS 通用）
+  =================================================
+  架构：单文件、内联 CSS/JS、零依赖、零联网。图片只在本地解码与编码，不上传。
+  满分版内核：Geometry / Format 纯逻辑边界 + 唯一 commit 门禁 + rAF 脏标记合帧
+  + scope 资源账本 + 统一终态收尾。单文件、零依赖、file:// 直开不变。
+  规范承重项（删掉即会产出坏文件）：
+    1. toBlob 请求不支持的类型时规范强制静默回落 PNG，故按 blob.type 定扩展名；
+    2. 启动时用 1x1 canvas 探测可编码格式，UA 判断不可靠；
+    3. touch-action:none + Pointer Events + setPointerCapture（否则触摸拖拽被浏览器手势抢走）；
+    4. createImageBitmap(file,{imageOrientation:'from-image'}) 归一 EXIF，只做一次，不手动解析 EXIF；
+    5. input[type=file] + a[download] 是三端唯一通用读写通道；
+    6. quality 仅对 JPEG/WebP 有意义，PNG 禁用滑块，且必须传 Number。
+  低成本补丁：canvas 面积/边长钳制、透明转 JPEG 前填白底、导出结果回显。
+  压缩：按原图体积/像素估算基准质量作为默认输出档位；压缩百分比把质量线性拉到 0.4；
+  预估导出体积用「一次真实尺寸编码读 blob.size」，与导出共用 buildOutput，不做目标体积循环。
+  新增：最小尺寸随源尺寸收敛（修 W 或 H < 32 时 clampRect 越界）；预估文本 DOM 写去重；
+  大图预估延后到空闲时段；pagehide 统一 teardown 释放对象 URL / 定时器 / 位图。
+  交互：数值框/选区读数/提示/预估条统一在画布上方；显示倍率可选（默认 100%），
+  画布尺寸按倍率设定、超出视口滚动查看，「复位显示」回 100% 并居中；
+  拖动时鼠标附近显示局部放大（倍率 2×–8× 可调，默认 4×）并带中心十字，
+  rAF 节流、pointer-events:none 不干扰指针捕获，触屏时上移避免手指遮挡。
+
+  明确不做（避免后期反复）：动画 GIF/APNG 逐帧保留；AVIF/HEIC/TIFF/RAW/JPEG-XL 写出；
+  批量队列与 ZIP；目标体积自动循环；WASM 编解码器与 CDN 依赖；图像 URL 输入与跨域加载；
+  EXIF/GPS/ICC 元数据保留；非 90° 自由角度旋转与透视校正；图层、文字、滤镜。
+  若把本页打包进 ArkWeb 应用，原生侧需注册 WebDownloadDelegate 并把下载路径改到
+  可访问的公共目录，否则文件只落应用沙箱 cache/web 目录，用户看不到。
+-->
+<style>
+  :root{
+    --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --fg:#e8ebf2; --muted:#98a0b3;
+    --accent:#5b8cff; --accent2:#7aa2ff; --ok:#46c08a; --warn:#e8b45c;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}   /* 作者样式 display 会覆盖 UA 的 [hidden]，必须显式兜底 */
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;letter-spacing:.5px}
+  header .sub{color:var(--muted);font-size:12px}
+  main{max-width:none;margin:0 auto;padding:22px 28px 60px}
+  .drop{border:1.5px dashed #3a4356;border-radius:12px;padding:44px 20px;text-align:center;
+    background:var(--panel);transition:.2s;cursor:pointer}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#1c2230}
+  .drop .big{font-size:16px;margin-bottom:6px}
+  .drop .small{color:var(--muted);font-size:12px}
+  .btn{display:inline-block;border:1px solid var(--line);background:#222734;color:var(--fg);
+    border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;line-height:1.4}
+  .btn:hover{border-color:var(--accent2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#6f9aff}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  input[type=file]{display:none}
+  .toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+  select,input[type=number]{background:#11141b;color:var(--fg);border:1px solid var(--line);
+    border-radius:7px;padding:6px 8px;font-size:13px;min-width:104px}
+  input[type=number]{width:96px}
+  input[type=range]{width:130px;accent-color:var(--accent)}
+  .viewport{width:100%;max-height:72vh;overflow:auto;background:#0a0c10;border-radius:8px;
+    scrollbar-color:#3a4356 #0f1115}
+  /* stage 空白处允许平移以滚动视口；box/handle 的 none 保证裁剪拖拽不被浏览器手势抢走 */
+  .stage{position:relative;margin:0 auto;background:#0a0c10;
+    overflow:hidden;border-radius:8px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
+    -webkit-user-drag:none}
+  .box{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);
+    cursor:move;touch-action:none;outline:none}
+  .box:focus-visible{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px var(--accent)}
+  .thirds{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.4) 33.3%,transparent 33.5%,
+        transparent 66.4%,rgba(255,255,255,.4) 66.6%,transparent 66.8%),
+      linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.4) 33.3%,transparent 33.5%,
+        transparent 66.4%,rgba(255,255,255,.4) 66.6%,transparent 66.8%)}
+  .handle{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--accent);
+    border-radius:3px;touch-action:none}
+  .handle::after{content:"";position:absolute;inset:-15px} /* 触屏命中区撑到 44x44 */
+  .handle.nw{left:-8px;top:-8px;cursor:nwse-resize}
+  .handle.ne{right:-8px;top:-8px;cursor:nesw-resize}
+  .handle.sw{left:-8px;bottom:-8px;cursor:nesw-resize}
+  .handle.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+  .loupe{position:absolute;width:140px;height:140px;border:2px solid #fff;border-radius:50%;
+    box-shadow:0 6px 24px rgba(0,0,0,.65);overflow:hidden;pointer-events:none;display:none;
+    z-index:5;background:#0a0c10}
+  .loupe canvas{display:block;width:100%;height:100%}
+  .fields{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:12px auto 0;
+    color:var(--muted);font-size:12px}
+  .fields .field label{font-size:11px}
+  .readout{margin-left:auto;color:var(--fg);font-variant-numeric:tabular-nums}
+  .estbar{margin:12px auto 0;padding:9px 12px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel);font-size:13px;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .estbar b{color:var(--fg);font-size:14px}
+  .qhint{font-size:11px;color:var(--muted);margin-top:2px}
+  .notes{margin:12px auto 0;min-height:20px;color:var(--warn);font-size:12.5px;
+    white-space:pre-line}
+  .result{margin:16px auto 0;border:1px solid var(--line);border-radius:10px;
+    padding:14px;background:var(--panel);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .result img{max-width:210px;max-height:150px;border-radius:6px;background:
+    repeating-conic-gradient(#2a2f3a 0% 25%,#1c2029 0% 50%) 50%/16px 16px}
+  .result .meta{font-size:13px;line-height:1.9}
+  .result .meta b{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>图片裁剪</h1>
+  <span class="sub">单文件 · 本地处理 · 不上传 · Windows / macOS / HarmonyOS 通用</span>
+</header>
+
+<main>
+  <div id="drop" class="drop">
+    <div class="big">拖入图片，或点击选择文件</div>
+    <div class="small">也支持 Ctrl+V / ⌘V 粘贴 · 能解码的常见格式都收 · 一次一张</div>
+    <input id="file" type="file" accept="image/*">
+  </div>
+
+  <div id="editor" hidden>
+    <div class="toolbar">
+      <div class="field"><label>比例</label>
+        <select id="ratio">
+          <option value="0">自由</option><option value="1">1:1</option>
+          <option value="1.3333333333">4:3</option><option value="1.7777777778">16:9</option>
+        </select>
+      </div>
+      <div class="field"><label>旋转</label>
+        <div style="display:flex;gap:6px"><button id="rotL" class="btn">↶ 90°</button><button id="rotR" class="btn">↷ 90°</button></div>
+      </div>
+      <div class="field"><label>输出格式</label><select id="fmt"><option value="keep">保持原格式</option></select></div>
+      <div class="field"><label>最长边 px（0=不缩）</label><input id="maxEdge" type="number" min="0" step="1" value="0"></div>
+      <div class="field">
+        <label>压缩 <span id="pVal">0</span>%</label>
+        <input id="compress" type="range" min="0" max="90" step="5" value="0">
+        <span class="qhint" id="qHint">按原图质量输出</span>
+      </div>
+      <div class="field"><label>显示</label>
+        <select id="dispZoom">
+          <option value="fit">适应窗口</option>
+          <option value="0.5">50%</option><option value="0.75">75%</option>
+          <option value="1" selected>100%</option><option value="1.25">125%</option>
+          <option value="1.5">150%</option><option value="2">200%</option>
+        </select>
+      </div>
+      <div class="field"><label>放大镜</label>
+        <select id="loupeZoom">
+          <option value="2">2×</option><option value="4" selected>4×</option>
+          <option value="6">6×</option><option value="8">8×</option>
+        </select>
+      </div>
+      <div class="field"><label>&nbsp;</label><button id="resetView" class="btn">复位显示</button></div>
+      <div class="field"><label>&nbsp;</label><button id="export" class="btn primary">导出并下载</button></div>
+    </div>
+
+    <div class="fields">
+      <div class="field"><label>X (原图 px)</label><input id="inX" type="number" min="0" step="1"></div>
+      <div class="field"><label>Y (原图 px)</label><input id="inY" type="number" min="0" step="1"></div>
+      <div class="field"><label>宽 W</label><input id="inW" type="number" min="1" step="1"></div>
+      <div class="field"><label>高 H</label><input id="inH" type="number" min="1" step="1"></div>
+      <span class="readout" id="readout">—</span>
+    </div>
+
+    <div class="notes" id="notes"></div>
+    <div class="estbar"><span id="estimate">预估导出 —</span></div>
+
+    <div id="viewport" class="viewport">
+      <div id="stage" class="stage">
+        <img id="view" alt="待裁剪图片">
+        <div id="box" class="box" tabindex="0" aria-label="裁剪框，方向键移动，Shift 加速">
+          <div class="thirds"></div>
+          <span class="handle nw" data-h="nw"></span><span class="handle ne" data-h="ne"></span>
+          <span class="handle sw" data-h="sw"></span><span class="handle se" data-h="se"></span>
+        </div>
+        <div id="loupe" class="loupe"><canvas id="loupeCanvas" width="140" height="140"></canvas></div>
+      </div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <img id="resultImg" alt="导出结果预览">
+      <div class="meta" id="resultMeta"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const MAX_AREA = 16777216;   // iOS Safari 4096*4096 静默失效阈值
+const MAX_DIM  = 4096;
+const MIN = 32;              // 最小选区（源像素）
+const LOUPE_SIZE = 140;
+const EXT = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const HTML = {'image/jpeg':'JPEG','image/png':'PNG','image/webp':'WebP'};
+
+/* =====================================================================
+   @module Geometry —— 零 DOM / 零 st 的纯逻辑边界
+   所有函数只接收显式参数，可在 Node 无 jsdom 环境独立单测。
+   ===================================================================== */
+const Geometry = {
+  scale(nw,dispW){ return dispW ? nw/dispW : 1; },
+  toSrc(pt,sr,nw,dispW){
+    const k=Geometry.scale(nw,dispW);
+    return {x:(pt.x-sr.left)*k, y:(pt.y-sr.top)*k};
+  },
+  clampRect(r,W,H,min){
+    const mw=Math.min(min,W), mh=Math.min(min,H);   // 最小尺寸随源尺寸收敛
+    let w=Math.max(mw,Math.min(r.w,W)), h=Math.max(mh,Math.min(r.h,H));
+    let x=Math.max(0,Math.min(r.x,W-w)), y=Math.max(0,Math.min(r.y,H-h));
+    w=Math.round(w); h=Math.round(h);
+    x=Math.round(Math.max(0,Math.min(x,W-w)));
+    y=Math.round(Math.max(0,Math.min(y,H-h)));
+    return {x,y,w,h};
+  },
+  fitFromAnchor(ax,ay,sx,sy,w,h,W,H,min){
+    const mw=Math.min(min,W), mh=Math.min(min,H);
+    const availW=sx>0?W-ax:ax, availH=sy>0?H-ay:ay;
+    const k=Math.min(1,availW/w,availH/h);
+    w=Math.max(mw,w*k); h=Math.max(mh,h*k);
+    return Geometry.clampRect({x:sx>0?ax:ax-w,y:sy>0?ay:ay-h,w,h},W,H,min);
+  },
+  mapRotation(r,dir,ow,oh){
+    return dir>0 ? {x:oh-(r.y+r.h),y:r.x,w:r.h,h:r.w}
+                 : {x:r.y,y:ow-(r.x+r.w),w:r.h,h:r.w};
+  },
+  centerRect(W,H,ratio,min){
+    const k=0.72;
+    let w=Math.round(W*k), h=Math.round(H*k);
+    if(ratio){ h=Math.round(w/ratio); if(h>H*k){ h=Math.round(H*k); w=Math.round(h*ratio); } }
+    return Geometry.clampRect({x:Math.round((W-w)/2),y:Math.round((H-h)/2),w,h},W,H,min);
+  },
+  /* 把「一次指针移动 → 新选区」收敛成纯函数，供 rAF 帧内调用 */
+  dragRect(d,p,W,H,ratio,min){
+    const r=d.orig, mw=Math.min(min,W), mh=Math.min(min,H);
+    if(d.mode==='move')
+      return Geometry.clampRect({...r,x:r.x+(p.x-d.start.x),y:r.y+(p.y-d.start.y)},W,H,min);
+    let ax,ay, sx,sy, w,h;
+    if(d.mode==='new'){
+      const a=d.newAnchor;
+      ax=a.x; ay=a.y; sx=p.x>=a.x?1:-1; sy=p.y>=a.y?1:-1;
+    }else{
+      const hname=d.mode.slice(7);
+      if(hname==='nw'){ ax=r.x+r.w; ay=r.y+r.h; }
+      else if(hname==='ne'){ ax=r.x; ay=r.y+r.h; }
+      else if(hname==='sw'){ ax=r.x+r.w; ay=r.y; }
+      else { ax=r.x; ay=r.y; }
+      sx=p.x>=ax?1:-1; sy=p.y>=ay?1:-1;
+    }
+    w=Math.max(mw,Math.abs(p.x-ax)); h=Math.max(mh,Math.abs(p.y-ay));
+    if(ratio){ if(w/h>ratio) h=w/ratio; else w=h*ratio; }
+    return Geometry.fitFromAnchor(ax,ay,sx,sy,w,h,W,H,min);
+  }
+};
+
+/* =====================================================================
+   @module Format —— 零 DOM / 零 st 的纯逻辑边界
+   ===================================================================== */
+const Format = {
+  estimateBaseQuality(size,W,H){
+    const bpp=size/(W*H);
+    const t=Math.min(1,Math.log(1+bpp/0.02)/Math.log(1+0.30/0.02));
+    return Math.min(0.92,Math.max(0.55,Math.round((0.55+0.37*t)*100)/100));
+  },
+  resolveQuality(baseQ,p){
+    const v=Math.min(90,Math.max(0,Number(p)||0));
+    return Math.min(1,Math.max(0.4,baseQ-(v/90)*(baseQ-0.4)));
+  },
+  resolveFormat(sel,fileType,can){
+    return sel!=='keep' ? sel : (can[fileType]?fileType:'image/png');
+  },
+  outputSize(w,h,me,MAX_AREA,MAX_DIM){
+    let ow=w, oh=h;
+    if(isFinite(me)&&me>0){ const k=Math.min(1,me/Math.max(ow,oh)); ow=Math.max(1,Math.round(ow*k)); oh=Math.max(1,Math.round(oh*k)); }
+    const k2=Math.min(1,Math.sqrt(MAX_AREA/(ow*oh)),MAX_DIM/Math.max(ow,oh));
+    return [Math.max(1,Math.round(ow*k2)),Math.max(1,Math.round(oh*k2))];
+  },
+  currentZoom(v,nw,nh,availW,innerH){
+    if(v!=='fit') return Number(v)||1;
+    if(!nw||!nh) return 1;
+    const availH=Math.min(innerH*0.72,900);
+    return Math.min(1,availW/nw,availH/nh);
+  }
+};
+
+/* =====================================================================
+   @module State —— 唯一持久状态 + 唯一提交门禁 + 世代作用域
+   写入不变量：st 只能通过 commit(e,patch) 修改；commit 外无任何 st.*=。
+   ===================================================================== */
+const st = {
+  file:null, fileType:'', src:null, nw:0, nh:0,
+  rect:{x:0,y:0,w:0,h:0}, ratio:0, drag:null, baseQ:0.8,
+  previewUrl:null, loadUrl:null
+};
+/* 渲染缓存（派生视图模型，不进入持久状态） */
+let dispW=0, dispH=0, dispZoomVal=1, loupeZoomVal=4;
+const can={};                 // 编码器能力表（启动时填充，非业务状态）
+
+let imageEpoch=0, rev=0;
+const scopes=new Map(), commitLog=[];
+function beginImage(){
+  for(const k of [...scopes.keys()]) finalize(k);
+  const e=++imageEpoch;
+  scopes.set(e,{urls:[],timers:[],bitmaps:[]});
+  return e;
+}
+function isCurrent(e){ return e===imageEpoch; }
+function commit(e,patch){
+  if(!isCurrent(e)) return false;          // 唯一写入许可判据
+  Object.assign(st,patch);                 // 唯一的 st 写入点
+  rev++;
+  if(commitLog.length<4000) commitLog.push({rev,epoch:e,keys:Object.keys(patch)});
+  return true;
+}
+function own(e,kind,v){
+  const sc=scopes.get(e);
+  if(!sc) return v;
+  sc[kind].push(v);
+  return v;
+}
+function finalize(e){
+  const sc=scopes.get(e); if(!sc) return;
+  scopes.delete(e);
+  sc.timers.forEach(clearTimeout);
+  sc.bitmaps.forEach(b=>{ try{ b.close&&b.close(); }catch(err){} });
+  sc.urls.forEach(revoke);
+}
+
+const drop=$('#drop'), fileInput=$('#file'), editor=$('#editor'), stage=$('#stage'),
+      view=$('#view'), box=$('#box'), notes=$('#notes'), fmt=$('#fmt'),
+      compress=$('#compress'), pVal=$('#pVal'), qHint=$('#qHint'), maxEdge=$('#maxEdge'),
+      estimateEl=$('#estimate'), readout=$('#readout'), result=$('#result'),
+      resultImg=$('#resultImg'), resultMeta=$('#resultMeta'),
+      loupe=$('#loupe'), loupeCanvas=$('#loupeCanvas'),
+      viewport=$('#viewport'), dispZoom=$('#dispZoom'), loupeZoom=$('#loupeZoom'),
+      resetView=$('#resetView');
+const numInputs={x:$('#inX'),y:$('#inY'),w:$('#inW'),h:$('#inH')};
+const lctx=loupeCanvas.getContext('2d');
+
+/* =====================================================================
+   @module RenderPort —— rAF 脏标记合帧 + 读写分相 + 末帧冲刷
+   pointermove 只记录意图；一帧内只做一次 layout 读、一次 DOM 写、一次放大镜绘制。
+   ===================================================================== */
+let renderRAF=0, pendingPt=null, lastLoupePt=null, qualityDirty=false, qualityFlushQueued=false, qModel=null;
+function requestRender(){ if(!renderRAF) renderRAF=requestAnimationFrame(flushFrame); }
+function flushFrame(){
+  renderRAF=0;
+  const pt=pendingPt, d=st.drag;
+  pendingPt=null;
+  if(!pt || !d) return;
+  const sr=stage.getBoundingClientRect();          // 帧内唯一 layout 读
+  const p=Geometry.toSrc(pt,sr,st.nw,dispW);
+  const rect=Geometry.dragRect(d,p,st.nw,st.nh,st.ratio,MIN);
+  if(!commit(imageEpoch,{rect})) return;
+  scheduleEstimate();
+  renderBox();                                    // 帧内唯一 DOM 写点
+  lastLoupePt=pt;
+  updateLoupe(pt,sr);                             // 复用 sr，不重复读布局
+}
+function endInteraction(reason){
+  const d=st.drag; if(!d) return;
+  if(renderRAF){ cancelAnimationFrame(renderRAF); renderRAF=0; }
+  flushFrame();                                   // 末帧冲刷
+  commit(imageEpoch,{drag:null});
+  hideLoupe();
+  try{ stage.releasePointerCapture(d.pid); }catch(err){}
+}
+
+/* ---------- 1. 启动：一次探测写出能力，只列真正能编码的格式 ---------- */
+function probe(mime){
+  return new Promise(r=>{
+    try{
+      const c=document.createElement('canvas'); c.width=c.height=1;
+      c.toBlob(b=>r(!!b && b.type===mime), mime, 0.8);
+    }catch(err){ r(false); }
+  });
+}
+(async function init(){
+  for(const m of ['image/jpeg','image/png','image/webp']) can[m]=await probe(m);
+  for(const m of ['image/jpeg','image/png','image/webp']){
+    if(can[m]){ const o=document.createElement('option'); o.value=m; o.textContent=HTML[m]; fmt.appendChild(o); }
+  }
+  syncQuality(); scheduleEstimate();
+})();
+
+/* ---------- 2. 读入：解码即判定，方向归一只做一次 ---------- */
+function note(t){ notes.textContent = t || ''; }
+function fmtSize(n){ return n>=1048576 ? (n/1048576).toFixed(2)+' MB' : (n/1024).toFixed(1)+' KB'; }
+function revoke(u){ if(u) URL.revokeObjectURL(u); }
+
+function decodeFallback(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file);
+    const im=new Image();
+    im.onload=()=>{ const e=imageEpoch; own(e,'urls',u); commit(e,{loadUrl:u}); ok(im); };
+    im.onerror=()=>{ revoke(u); no(new Error('decode')); };
+    im.src=u;
+  });
+}
+function setPreviewFromCanvas(e){
+  const c=st.src;
+  c.toBlob(b=>{
+    if(!b || !isCurrent(e)) return;
+    revoke(st.previewUrl);
+    const u=own(e,'urls',URL.createObjectURL(b));
+    if(!commit(e,{previewUrl:u})){ revoke(u); return; }
+    view.src=u;
+  },'image/png');
+}
+async function loadFile(file){
+  if(!file) return;
+  endInteraction('reload');                  // 先在旧世代完成收尾
+  const e=beginImage();
+  note(''); result.hidden=true;
+  if(resultImg.dataset.url){ resultImg.dataset.url=''; }
+  resultImg.removeAttribute('src');
+  const fileType=(file.type||'').toLowerCase();
+
+  let srcElem=null, isBitmap=false;
+  if(window.createImageBitmap){
+    try{ srcElem=await createImageBitmap(file,{imageOrientation:'from-image'}); isBitmap=true; }
+    catch(err){ /* 交回退链路 */ }
+  }
+  if(!isCurrent(e)){ if(isBitmap&&srcElem&&srcElem.close) srcElem.close(); return; }
+  if(!srcElem){
+    try{ srcElem=await decodeFallback(file); }
+    catch(err){ return note('该格式当前浏览器无法解码，请先在系统里转为 JPG / PNG / WebP 再打开。'); }
+  }
+  if(!isCurrent(e)) return;
+  const w = isBitmap ? srcElem.width : srcElem.naturalWidth;
+  const h = isBitmap ? srcElem.height : srcElem.naturalHeight;
+  if(!w || !h){ note('图片尺寸无效。'); return; }
+
+  const s=Math.min(1, Math.sqrt(MAX_AREA/(w*h)), MAX_DIM/Math.max(w,h));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  try{ c.getContext('2d').drawImage(srcElem,0,0,c.width,c.height); }
+  catch(err){ note('图片无法绘制到画布（格式或显存限制）。'); return; }
+  if(isBitmap && srcElem.close) srcElem.close();
+  if(!commit(e,{file,fileType,src:c,nw:c.width,nh:c.height,
+                baseQ:Format.estimateBaseQuality(file.size,w,h),previewUrl:null,loadUrl:null})) return;
+
+  if(isBitmap) setPreviewFromCanvas(e);
+  else view.src=own(e,'urls',st.loadUrl);
+  editor.hidden=false;
+  commit(e,{ratio:0}); $('#ratio').value='0';
+  setRect(Geometry.centerRect(st.nw,st.nh,st.ratio,MIN));
+  applyZoom(); syncQuality();
+
+  const tips=[];
+  if(/gif|apng/.test(fileType) || /\.apng$/i.test(file.name||''))
+    tips.push('动图仅导出当前帧，动画不保留。');
+  if(s<1) tips.push('原图较大，已按设备画布安全上限降采样到 '+st.nw+'×'+st.nh+' 后处理。');
+  if(!can[fileType] && fileType)
+    tips.push('原格式（'+fileType+'）无法写出，「保持原格式」将回落为 PNG；也可手动选 JPEG / WebP。');
+  note(tips.join('\n'));
+}
+
+/* ---------- 3. 坐标换算与钳制（薄适配器，只传显式参数） ---------- */
+function measure(){ dispW=stage.clientWidth; dispH=stage.clientHeight; }
+function scale(){ return Geometry.scale(st.nw,dispW); }
+function clampRect(r){ return Geometry.clampRect(r,st.nw,st.nh,MIN); }
+function setRect(r){ commit(imageEpoch,{rect:clampRect(r)}); scheduleEstimate(); }
+function renderBox(){
+  const r=st.rect, k=scale();
+  box.style.left=(r.x/k)+'px'; box.style.top=(r.y/k)+'px';
+  box.style.width=(r.w/k)+'px'; box.style.height=(r.h/k)+'px';
+  for(const key in numInputs){
+    const el=numInputs[key];
+    if(document.activeElement!==el) el.value=Math.round(r[key]);
+  }
+  readout.textContent='选区 '+r.w+'×'+r.h+' px · 原图 '+st.nw+'×'+st.nh;
+}
+
+/* ---------- 4. 显示倍率与复位 ---------- */
+function currentZoom(){
+  return Format.currentZoom(dispZoom.value,st.nw,st.nh,viewport.clientWidth,window.innerHeight);
+}
+function centerScroll(){
+  viewport.scrollLeft=Math.max(0,(viewport.scrollWidth-viewport.clientWidth)/2);
+  viewport.scrollTop=Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2);
+}
+function applyZoom(keepScroll){
+  if(!st.src) return;
+  const z=currentZoom();
+  dispZoomVal=z;
+  stage.style.width=Math.max(1,Math.round(st.nw*z))+'px';
+  stage.style.height=Math.max(1,Math.round(st.nh*z))+'px';
+  measure(); renderBox();
+  if(!keepScroll) centerScroll();
+}
+function syncLoupeZoom(){
+  loupeZoomVal=Number(loupeZoom.value)||4;
+  if(st.drag && lastLoupePt) updateLoupe(lastLoupePt,stage.getBoundingClientRect());
+}
+dispZoom.addEventListener('change',()=>applyZoom());
+loupeZoom.addEventListener('change',syncLoupeZoom);
+resetView.addEventListener('click',()=>{ dispZoom.value='1'; applyZoom(); });
+
+/* ---------- 5. 局部放大镜（复用帧内 rect，不额外触发布局） ---------- */
+function showLoupe(){ if(st.src) loupe.style.display='block'; }
+function hideLoupe(){
+  loupe.style.display='none';
+  pendingPt=null; lastLoupePt=null;
+}
+function updateLoupe(pt,sr){
+  if(!st.src) return;
+  const dx=pt.x-sr.left, dy=pt.y-sr.top;
+  const touch=st.drag && st.drag.touch;
+  let lx=dx+(touch?0:22), ly=dy-LOUPE_SIZE-(touch?60:22);
+  if(touch) lx=dx-LOUPE_SIZE/2;
+  if(lx+LOUPE_SIZE>sr.width-4) lx=dx-LOUPE_SIZE-22;
+  if(ly<4) ly=dy+(touch?40:22);
+  lx=Math.max(4,Math.min(sr.width-LOUPE_SIZE-4,lx));
+  ly=Math.max(4,Math.min(sr.height-LOUPE_SIZE-4,ly));
+  loupe.style.left=lx+'px'; loupe.style.top=ly+'px';
+
+  const rd=(LOUPE_SIZE/loupeZoomVal/2)*scale();
+  const w=rd*2, h=rd*2;
+  let x0=dx*scale()-rd, y0=dy*scale()-rd;
+  x0=Math.max(0,Math.min(st.nw-w,x0));
+  y0=Math.max(0,Math.min(st.nh-h,y0));
+  lctx.fillStyle='#0a0c10'; lctx.fillRect(0,0,LOUPE_SIZE,LOUPE_SIZE);
+  lctx.imageSmoothingEnabled=true; lctx.imageSmoothingQuality='high';
+  try{ lctx.drawImage(st.src,x0,y0,w,h,0,0,LOUPE_SIZE,LOUPE_SIZE); }catch(err){}
+  const c=LOUPE_SIZE/2;
+  for(const [color,width] of [['rgba(0,0,0,.75)',3],['rgba(255,255,255,.95)',1]]){
+    lctx.strokeStyle=color; lctx.lineWidth=width; lctx.beginPath();
+    lctx.moveTo(c,c-11); lctx.lineTo(c,c-3); lctx.moveTo(c,c+3); lctx.lineTo(c,c+11);
+    lctx.moveTo(c-11,c); lctx.lineTo(c-3,c); lctx.moveTo(c+3,c); lctx.lineTo(c+11,c);
+    lctx.stroke();
+  }
+}
+
+/* ---------- 6. Pointer Events + 统一终态收尾 ---------- */
+stage.addEventListener('pointerdown',e=>{
+  if(!st.src) return;
+  const hd=e.target.closest && e.target.closest('.handle');
+  const p=Geometry.toSrc({x:e.clientX,y:e.clientY},stage.getBoundingClientRect(),st.nw,dispW);
+  let mode;
+  if(hd) mode='resize:'+hd.dataset.h;
+  else if(e.target===box || box.contains(e.target)) mode='move';
+  else mode='new';
+  if(mode==='new' && e.pointerType==='touch') return;
+  try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+  const drag={mode,pid:e.pointerId,start:p,orig:{...st.rect},touch:e.pointerType==='touch'};
+  if(mode==='new') drag.newAnchor={x:Math.max(0,Math.min(st.nw,p.x)),y:Math.max(0,Math.min(st.nh,p.y))};
+  if(!commit(imageEpoch,{drag})) return;
+  showLoupe();
+  pendingPt={x:e.clientX,y:e.clientY}; lastLoupePt=pendingPt;
+  updateLoupe(pendingPt,stage.getBoundingClientRect());
+  e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+  const d=st.drag; if(!d || e.pointerId!==d.pid) return;
+  pendingPt={x:e.clientX,y:e.clientY};       // 只记意图，不读布局、不写 DOM
+  requestRender();
+});
+function endDrag(e){
+  const d=st.drag; if(!d) return;
+  if(e && e.pointerId!==undefined && e.pointerId!==d.pid) return;
+  endInteraction(e&&e.type||'manual');
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>stage.addEventListener(t,endDrag));
+document.addEventListener('lostpointercapture',endDrag);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) endInteraction('hidden'); });
+window.addEventListener('pagehide',()=>{
+  endInteraction('pagehide');
+  for(const k of [...scopes.keys()]) finalize(k);   // teardown：资源账本 live=0
+});
+
+/* 键盘微调：1px / Shift 10px，等价于拖拽 */
+box.addEventListener('keydown',e=>{
+  const step=e.shiftKey?10:1, k=e.key, r=st.rect;
+  const map={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+  if(!map[k]) return;
+  e.preventDefault();
+  setRect({...r,x:r.x+map[k][0],y:r.y+map[k][1]});
+  renderBox();
+});
+for(const key in numInputs){
+  numInputs[key].addEventListener('change',()=>{
+    const v=Number(numInputs[key].value);
+    if(!isFinite(v)) return renderBox();
+    const r={...st.rect}; r[key]=v;
+    if(st.ratio && (key==='w'||key==='h')) r.h=Math.round(r.w/st.ratio);
+    setRect(r); renderBox();
+  });
+}
+$('#ratio').addEventListener('change',e=>{
+  const v=Number(e.target.value);
+  commit(imageEpoch,{ratio:v>0?v:0});
+  if(st.ratio){ const r=st.rect; setRect({...r,h:Math.round(r.w/st.ratio)}); }
+  renderBox();
+});
+function onViewportResize(){
+  if(dispZoom.value==='fit' && st.src){
+    const z=currentZoom();
+    if(Math.abs(z-dispZoomVal)>0.001) applyZoom(true);
+  }
+  measure(); renderBox();
+}
+window.addEventListener('resize',onViewportResize);
+if(window.ResizeObserver){
+  new ResizeObserver(()=>{ measure(); renderBox(); }).observe(stage);
+  new ResizeObserver(onViewportResize).observe(viewport);
+}
+
+/* ---------- 7. 90° 旋转 ---------- */
+function rotate(dir){
+  if(!st.src) return;
+  const e=imageEpoch;
+  const s=st.src, ow=s.width, oh=s.height, r=st.rect;
+  const c=document.createElement('canvas'); c.width=oh; c.height=ow;
+  const x=c.getContext('2d');
+  if(dir>0){ x.translate(c.width,0); x.rotate(Math.PI/2); }
+  else { x.translate(0,c.height); x.rotate(-Math.PI/2); }
+  x.drawImage(s,0,0);
+  if(!commit(e,{src:c,nw:c.width,nh:c.height,
+                rect:clampRect(Geometry.mapRotation(r,dir,ow,oh)),ratio:0})) return;
+  $('#ratio').value='0';
+  setPreviewFromCanvas(e); applyZoom(); scheduleEstimate();
+  note('已旋转 90°，比例锁重置为自由。');
+}
+$('#rotR').addEventListener('click',()=>rotate(1));
+$('#rotL').addEventListener('click',()=>rotate(-1));
+
+/* ---------- 8. 格式解析、基准质量与压缩控制 ---------- */
+function resolveFormat(){ return Format.resolveFormat(fmt.value,st.fileType,can); }
+function resolveQuality(){ return Format.resolveQuality(st.baseQ,compress.value); }
+/* syncQuality 只计算，不写 DOM；质量提示合到帧内，避免高频参数事件反复写 3 处 */
+function syncQuality(){
+  const want=resolveFormat();
+  const lossy=(want==='image/jpeg'||want==='image/webp');
+  const dis=!lossy;
+  if(compress.disabled!==dis) compress.disabled=dis;   // 控件可用性立即生效（仅值变化时写）
+  qModel={p:String(compress.value),
+    hint:lossy ? '按原图估算 q≈'+Math.round(st.baseQ*100)+' · 当前 q≈'+Math.round(resolveQuality()*100)
+               : 'PNG 无损，体积请用最长边控制'};
+  qualityDirty=true;
+  /* 文本提示用微任务收敛：同一 task 内高频 input 只写一次，且 CDP 往返前必已刷新；
+     几何/放大镜仍走 rAF 合帧，两类工作分开 */
+  if(!qualityFlushQueued){
+    qualityFlushQueued=true;
+    queueMicrotask(()=>{ qualityFlushQueued=false;
+      if(qualityDirty){ qualityDirty=false; paintQuality(); } });
+  }
+}
+function paintQuality(){
+  if(!qModel) return;
+  if(pVal.textContent!==qModel.p) pVal.textContent=qModel.p;
+  if(qHint.textContent!==qModel.hint) qHint.textContent=qModel.hint;
+}
+fmt.addEventListener('change',()=>{ syncQuality(); scheduleEstimate(); });
+compress.addEventListener('input',()=>{ syncQuality(); scheduleEstimate(); });
+maxEdge.addEventListener('input',scheduleEstimate);
+
+/* ---------- 9. 输出构建：预估与导出共用同一套参数 ---------- */
+function buildOutput(want){
+  const r=st.rect;
+  const [ow,oh]=Format.outputSize(r.w,r.h,Number(maxEdge.value),MAX_AREA,MAX_DIM);
+  const out=document.createElement('canvas'); out.width=ow; out.height=oh;
+  const x=out.getContext('2d');
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+  if(want==='image/jpeg'){ x.fillStyle='#fff'; x.fillRect(0,0,ow,oh); }
+  x.drawImage(st.src,r.x,r.y,r.w,r.h,0,0,ow,oh);
+  const q=(want==='image/jpeg'||want==='image/webp') ? resolveQuality() : undefined;
+  return {canvas:out, ow, oh, q};
+}
+function encode(c,want,q){
+  return new Promise(res=>{
+    try{ c.toBlob(res,want,q); }catch(err){ res(null); }
+  });
+}
+
+/* 预估：单次真实尺寸编码；大图延后到空闲时段，避免与交互争主线程。
+   文本写经 showEstimate 去重，同帧多次参数变化只写一次 DOM。 */
+let estTimer=null, estSeq=0, estHTML='';
+function showEstimate(html){
+  if(estHTML===html) return;
+  estHTML=html; estimateEl.innerHTML=html;
+}
+function estDelay(){
+  const [w,h]=Format.outputSize(st.rect.w,st.rect.h,Number(maxEdge.value),MAX_AREA,MAX_DIM);
+  return w*h>4000000 ? 600 : 300;
+}
+function scheduleEstimate(){
+  if(!st.src) return;
+  clearTimeout(estTimer);
+  showEstimate('预估中…');
+  estTimer=own(imageEpoch,'timers',setTimeout(runEstimate,estDelay()));
+}
+async function runEstimate(){
+  if(!st.src) return;
+  const e=imageEpoch, seq=++estSeq;
+  const [w,h]=Format.outputSize(st.rect.w,st.rect.h,Number(maxEdge.value),MAX_AREA,MAX_DIM);
+  if(w*h>4000000 && window.requestIdleCallback){
+    await new Promise(r=>requestIdleCallback(r,{timeout:1000}));
+    if(seq!==estSeq || !isCurrent(e)) return;
+  }
+  const want=resolveFormat(), o=buildOutput(want);
+  const blob=await encode(o.canvas,want,o.q);
+  if(seq!==estSeq || !isCurrent(e)) return;
+  if(!blob){ showEstimate('预估失败'); return; }
+  const d=blob.size-st.file.size, pct=st.file.size?Math.round(Math.abs(d)/st.file.size*100):0;
+  showEstimate('预估导出 ≈ <b>'+fmtSize(blob.size)+'</b>（原 '+fmtSize(st.file.size)+'，'
+    +(d<=0?'−'+pct+'%':'+'+pct+'%')+'）');
+}
+
+/* ---------- 10. 导出：按 blob.type 命名 + 真实体积回显 ---------- */
+$('#export').addEventListener('click',async()=>{
+  if(!st.src) return;
+  const e=imageEpoch;
+  const btn=$('#export'); btn.disabled=true;
+  try{
+    const want=resolveFormat(), o=buildOutput(want);
+    const blob=await encode(o.canvas,want,o.q);
+    if(!isCurrent(e)) return;
+    if(!blob){ note('导出失败：画布无法编码，可能超出设备画布上限，请调小最长边。'); return; }
+
+    const real=blob.type, ext=EXT[real]||'png';
+    const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const msgs=[];
+    msgs.push('<b>输出 '+o.ow+'×'+o.oh+' · '+esc(HTML[real]||real)+' · '+fmtSize(blob.size)+'</b>（原 '+fmtSize(st.file.size)+'）');
+    if(real!==want) msgs.push('本浏览器无法写出 '+esc(HTML[want]||want)+'，已实际导出为 '+ext.toUpperCase());
+    if(fmt.value==='keep' && !can[st.fileType] && st.fileType)
+      msgs.push('原格式 '+esc(st.fileType)+' 无法写出，已回落为 '+ext.toUpperCase());
+    if(/gif|apng/.test(st.fileType)) msgs.push('动图仅导出当前帧，动画不保留');
+    resultMeta.innerHTML=msgs.join('<br>');
+
+    if(resultImg.dataset.url) revoke(resultImg.dataset.url);
+    const pu=own(e,'urls',URL.createObjectURL(blob));
+    resultImg.dataset.url=pu; resultImg.src=pu; result.hidden=false;
+
+    const du=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=du; a.download='crop-'+Date.now()+'.'+ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    own(e,'urls',du);                    // 下载 URL 也进账本：换图/pagehide 统一收走
+    own(e,'timers',setTimeout(()=>revoke(du),1000));
+  } finally { btn.disabled=false; scheduleEstimate(); }
+});
+
+/* ---------- 11. 输入通道：选择 / 拖放 / 粘贴 ---------- */
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>{ loadFile(e.target.files&&e.target.files[0]); fileInput.value=''; });
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) loadFile(f); });
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>e.preventDefault());
+document.addEventListener('paste',e=>{
+  const items=e.clipboardData&&e.clipboardData.files;
+  if(items&&items[0]) loadFile(items[0]);
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# 系统与编辑器
+.obsidian/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+
+# 本地产物
+.env
+*.log
+repo-kit.sarif
+_site/
+dist/
+coverage/
+
+
+# 夹具目录用白名单：只有 8 个输入夹具入库，其余全是运行时产物
+tests/fixtures/*
+!tests/fixtures/test.jpg
+!tests/fixtures/big.jpg
+!tests/fixtures/exif.jpg
+!tests/fixtures/anim.gif
+!tests/fixtures/alpha.png
+!tests/fixtures/tiny.png
+!tests/fixtures/sample.webp
+!tests/fixtures/size_candidates.json
+__pycache__/
+*.pyc
+node_modules/

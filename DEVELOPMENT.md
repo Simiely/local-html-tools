@@ -1,0 +1,63 @@
+# DEVELOPMENT.md · local-html-tools
+
+## 项目概览
+
+把个人做过的零依赖单文件 HTML 工具收进一个仓库，按单项目规范 v3.0.0 的 `monorepo` profile 维护。
+目标不是把所有程序改成同一种结构，而是用**同一套契约和工具链验收**（REPO_STANDARD 的核心）。
+
+不做什么：不做构建打包、不引 CDN、不上传用户数据、不把测试夹具当交付物。
+
+## 架构说明
+
+```text
+local-html-tools/
+├── README.md / AGENTS.md / DEVELOPMENT.md / CHANGELOG.md   人层四件套
+├── apps/<name>/            程序：自包含 HTML + README（唯一交付面）
+├── tests/                  门禁与回归脚本、baselines/、fixtures/
+├── archive/reports/        历次验收与调研报告（不进扫描范围）
+├── docs/                   生成索引、使用说明、问题记录
+├── schema/                 taxonomy.json / sources.json / kit.lock.json
+├── tools/repo-kit/         kit 托管（禁止手改）
+└── .github/workflows/      repo-check（文档三项 + 自有门禁）
+```
+
+**真源链路**：`schema/sources.json` 把 `apps/**` 的 HTML 登记为 `truth`，
+`co_change` 在同 PR 检查"程序改了但 README / DEVELOPMENT 没改"；CI 用 `fetch-depth: 0` 保证变更集非空。
+
+**文件归属**（规范 2.1.5）：kit 托管文件由上游定字节；`schema/taxonomy.json`、`sources.json`、
+四件套、`apps/**`、`tests/**` 是仓自有内容，可改；`docs/_generated/**` 是生成物，手改会被覆盖。
+
+## 关键问题与方案
+
+### 问题：门禁脚本写了本机绝对路径，CI 必挂
+
+**TL;DR**：66 个脚本共 90 处 `/data/workspace`，与"不写本机绝对路径"冲突且无法迁移。
+
+- 问题：仓库换位置或进 CI runner 后，测试全部找不到夹具与产品文件
+- 根因：脚本按当时工作区硬编码路径，没有统一的根定位机制
+- 解决：注入 `ROOT`（`.cjs` 用 `path.resolve(__dirname,'..')`，`.py` 用 `Path(__file__).parents[1]`），统一替换 90 处；夹具收敛到 `tests/fixtures/`
+- 预防：新增脚本只用 `ROOT` 推导路径；`gate_release.py` 的 K1 会检查构建链幂等
+
+### 问题：26 MiB 夹具混在交付目录里
+
+**TL;DR**：`test_assets/` 341 个文件 + `mutants/` 32 个变异体占 91% 体积，绝大多数是运行时产物。
+
+- 问题：全量入库让 clone 与 CI 变重，且分不清"输入夹具"与"测试产物"
+- 根因：迭代过程中产物与输入堆在同一目录，没有归属分层
+- 解决：精确提取 8 个输入夹具（`test.jpg`、`big.jpg`、`exif.jpg`、`anim.gif`、`alpha.png`、`tiny.png`、`sample.webp`、`size_candidates.json`）进 `tests/fixtures/`；产物进 `.gitignore`
+- 预防：门禁在新目录下实跑 17/17 验证夹具集完备，不靠枚举猜
+
+### 问题：手写 AGENTS 与生成物冲突
+
+**TL;DR**：模板默认把 `AGENTS.md` 列为生成物，但文档基线行需手写。
+
+- 根因：`generated_files` 决定生成范围，手写文件在其中会被 `generate --check` 标过期
+- 解决：从 `schema/taxonomy.json` 的 `generated_files` 移除 `AGENTS.md`，保留手写基线行
+- 预防：改生成范围时同步跑 `generate.py --check` 与 `check_repo.py`
+
+## 维护流程
+
+1. 新增/修改程序 → 只动 `apps/<name>/`
+2. 跑 `python tests/gate_release.py`，失败修到 17/17
+3. 跑三项文档检查；CI 自动复验
+4. CHANGELOG 追加版本节 → AGENTS 基线行更新（日期 + 新 commit hash）→ 推送

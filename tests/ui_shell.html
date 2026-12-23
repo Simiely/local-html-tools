@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片裁剪 · 本地单文件工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%E2%9C%82%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E">  <!-- ✂️ U+2702：Unicode 1.1 基础符号，Win/macOS/鸿蒙字形覆盖最稳；内联 SVG 零外链 -->
+<!--
+  图片裁剪工具（Windows / macOS / HarmonyOS 通用）
+  =================================================
+  架构：单文件、内联 CSS/JS、零依赖、零联网。图片只在本地解码与编码，不上传。
+  UI：单一宽度容器（min-width 1200px）内按规划图重排 —— 64px 顶栏 / 288px 参数栏 /
+      铺满的画布区；悬浮信息条与右下结果卡不占行高。窗口更窄时容器不重排、不压缩，
+      由 body 一条横向滚动规则处理，布局决策只在一处。
+      CSS 按 token / base / topbar / controls / workspace / canvas / result / responsive 分区。
+  满分版内核：Geometry / Format 纯逻辑边界 + 唯一 commit 门禁 + rAF 脏标记合帧
+      + scope 资源账本 + 统一终态收尾。UI 重排只动 CSS 分区与 DOM 层级，ID 与接线不变。
+  规范承重项（删掉即会产出坏文件）：
+    1. toBlob 请求不支持的类型时规范强制静默回落 PNG，故按 blob.type 定扩展名；
+    2. 启动时用 1x1 canvas 探测可编码格式，UA 判断不可靠；
+    3. touch-action:none + Pointer Events + setPointerCapture（否则触摸拖拽被浏览器手势抢走）；
+    4. createImageBitmap(file,{imageOrientation:'from-image'}) 归一 EXIF，只做一次，不手动解析 EXIF；
+    5. input[type=file] + a[download] 是三端唯一通用读写通道；
+    6. quality 仅对 JPEG/WebP 有意义，PNG 禁用滑块，且必须传 Number。
+  低成本补丁：canvas 面积/边长钳制、透明转 JPEG 前填白底、导出结果回显。
+  压缩：按原图体积/像素估算基准质量作为默认输出档位；压缩百分比把质量线性拉到 0.4；
+  预估导出体积用「一次真实尺寸编码读 blob.size」，与导出共用 buildOutput，不做目标体积循环。
+
+  明确不做（避免后期反复）：动画 GIF/APNG 逐帧保留；AVIF/HEIC/TIFF/RAW/JPEG-XL 写出；
+  批量队列与 ZIP；目标体积自动循环；WASM 编解码器与 CDN 依赖；图像 URL 输入与跨域加载；
+  EXIF/GPS/ICC 元数据保留；非 90° 自由角度旋转与透视校正；图层、文字、滤镜。
+  若把本页打包进 ArkWeb 应用，原生侧需注册 WebDownloadDelegate 并把下载路径改到
+  可访问的公共目录，否则文件只落应用沙箱 cache/web 目录，用户看不到。
+-->
+<style>
+/* ============ @module tokens · 设计变量 ============ */
+  :root{
+    --bg:#1b1410; --panel:#241b15; --card:#2c211a; --line:#8a6f58; --fg:#f5ece1; --muted:#b9a28c;
+    --accent:#c98552; --accent2:#e0ad7d; --ok:#a8b878; --warn:#e6b25c;
+    --topbar:#2b2018; --input:#1c130e; --stage:#120d0a; --okbg:#2a2b1c; --btn:#33261d;
+    --btn-hover:#3d2c20; --warmwhite:#fff6ea;
+    --topbar-h:64px; --sidebar-w:288px; --app-w:1200px; --radius:8px;
+  }
+/* ============ @module base · 重置与隐藏语义 ============ */
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}   /* 作者样式 display 会覆盖 UA 的 [hidden]，必须显式兜底 */
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--fg);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{overflow-x:auto}   /* 窄窗口：唯一一条溢出规则，容器内部绝不重排 */
+  input[type=file]{display:none}
+/* ============ @module topbar · 64px 顶栏 ============ */
+  .topbar{height:var(--topbar-h);display:flex;align-items:center;gap:14px;padding:0 20px;
+    background:var(--topbar);border-bottom:1px solid var(--accent);flex-wrap:nowrap}
+  .brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+  .brand h1{font-size:16px;margin:0;letter-spacing:.5px}
+  .brand .sub{color:var(--muted);font-size:11.5px}
+  .openbtn{font:inherit;border:1px solid var(--line);background:var(--btn);color:var(--fg);border-radius:var(--radius);
+    padding:7px 14px;cursor:pointer;font-size:13px;white-space:nowrap;transition:.2s}
+  .openbtn:hover,.openbtn.over{border-color:var(--accent);background:var(--btn-hover)}
+  .spacer{flex:1 1 auto;min-width:0}
+  /* 视图组移到参数栏「裁剪」卡片之上，两行网格；ID 与接线不变 */
+  .viewgroup{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+    padding:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    flex:0 0 auto}
+  .viewgroup label{font-size:11px;color:var(--accent2)}
+  .viewgroup select{width:100%;min-width:0;padding:5px 6px}
+  .viewgroup .btn{padding:5px 10px}
+/* ============ @module controls · 通用控件 ============ */
+  .btn{display:inline-block;border:1px solid var(--line);background:var(--btn);color:var(--fg);
+    border-radius:var(--radius);padding:7px 14px;cursor:pointer;font-size:13px;line-height:1.4;
+    white-space:nowrap}
+  .btn:hover{border-color:var(--accent2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#241209;font-weight:600}
+  .btn.primary:hover{background:#d99a68}
+  .card .exportbtn{width:100%;margin-top:10px;text-align:center}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  select,input[type=number]{background:var(--input);color:var(--fg);border:1px solid var(--line);
+    border-radius:7px;padding:6px 8px;font-size:13px;min-width:0}
+  input[type=number]{width:100%}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+/* @module Contract · 语义 token 单点治理：组件只消费 --line / --fg / --muted 等语义角色，
+     原始色值降为 primitive（组件禁止直接写裸 hex）；配对背景与最小对比度在下方 Contract.TOKENS 表中声明 */
+/* ============ @module workspace · 单一宽度容器 + 1 顶栏 + 1 侧栏 + 画布区 ============ */
+  /* 布局的唯一宽度决策：≥1200px 铺满可用宽度，<1200px 保持 1200px 由 body 横向滚动；
+     所有子控件只在这个固定契约内布局，不需要任何断点覆盖 */
+  .appshell{min-width:var(--app-w)}
+  .workspace{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+    height:calc(100vh - var(--topbar-h));min-height:0}
+  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:14px;
+    display:flex;flex-direction:column;gap:12px;overflow-y:auto;contain:layout paint;
+    scrollbar-color:#5a4433 var(--panel)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px;flex:0 0 auto}
+  .card > h2{font-size:12px;margin:0 0 10px;color:var(--accent2);font-weight:600;letter-spacing:.4px}
+  .card .row{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:8px;margin:8px 0}
+  .card .row > label{font-size:11.5px;color:var(--muted)}
+  .card .row select{width:100%}
+  .rotbtns{display:flex;gap:6px}
+  .rotbtns .btn{flex:1;padding:6px 8px;text-align:center}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .fields .field{min-width:0}
+  .fields label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .qhint{font-size:11px;color:var(--muted);margin-top:2px;display:block;line-height:1.5}
+  .estbar{margin-top:10px;padding:9px 10px;border:1px solid var(--ok);border-radius:var(--radius);
+    background:var(--okbg);color:var(--ok);font-size:12px;font-variant-numeric:tabular-nums}
+  .estbar b{color:var(--fg);font-size:14px}
+  .notes{min-height:20px;color:var(--warn);font-size:12px;white-space:pre-line;line-height:1.7}
+  /* 提示条：无内容时由 note() 置 hidden，不留空虚线框 */
+  .statusbar{margin-top:auto;padding:2px 2px 4px;flex:0 0 auto}
+/* ============ @module canvas · 铺满剩余，无二级栏/底部状态栏 ============ */
+  .canvasarea{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--stage);
+    contain:layout paint}
+  .viewport{width:100%;height:100%;overflow:auto;background:var(--stage);
+    scrollbar-color:#5a4433 var(--stage)}
+  /* stage 空白处允许平移以滚动视口；box/handle 的 none 保证裁剪拖拽不被浏览器手势抢走 */
+  .stage{position:relative;margin:0 auto;background:var(--stage);
+    overflow:hidden;border-radius:var(--radius);touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
+    -webkit-user-drag:none}
+  .box{position:absolute;border:1.5px solid var(--warmwhite);box-shadow:0 0 0 9999px rgba(18,10,6,.62);
+    cursor:move;touch-action:none;outline:none}
+  .box:focus-visible{box-shadow:0 0 0 9999px rgba(18,10,6,.62),0 0 0 3px var(--accent)}
+  .thirds{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to right,transparent 33.2%,rgba(255,246,234,.42) 33.3%,transparent 33.5%,
+        transparent 66.4%,rgba(255,246,234,.42) 66.6%,transparent 66.8%),
+      linear-gradient(to bottom,transparent 33.2%,rgba(255,246,234,.42) 33.3%,transparent 33.5%,
+        transparent 66.4%,rgba(255,246,234,.42) 66.6%,transparent 66.8%)}
+  .handle{position:absolute;width:14px;height:14px;background:var(--warmwhite);border:2px solid var(--accent);
+    border-radius:3px;touch-action:none}
+  .handle::after{content:"";position:absolute;inset:-15px} /* 触屏命中区撑到 44x44 */
+  /* 角手柄层级高于透明边带，保证四角仍是双向/等比缩放 */
+  .handle:not(.edge){z-index:3}
+  .handle.nw{left:-8px;top:-8px;cursor:nwse-resize}
+  .handle.ne{right:-8px;top:-8px;cursor:nesw-resize}
+  .handle.sw{left:-8px;bottom:-8px;cursor:nesw-resize}
+  .handle.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+  /* 透明边带：铺满整条边框、无任何视觉显示；拖任意一段即单轴缩放，
+     沿用 dragRect 的 n/s/e/w 归约与 ::after 的 44px 命中区 */
+  .handle.edge{background:transparent;border:0;border-radius:0;z-index:2}
+  .handle.n{top:-5px;left:0;width:100%;height:10px;cursor:ns-resize}
+  .handle.s{bottom:-5px;left:0;width:100%;height:10px;cursor:ns-resize}
+  .handle.w{left:-5px;top:0;width:10px;height:100%;cursor:ew-resize}
+  .handle.e{right:-5px;top:0;width:10px;height:100%;cursor:ew-resize}
+  .loupe{position:absolute;width:140px;height:140px;border:2px solid var(--warmwhite);border-radius:50%;
+    box-shadow:0 6px 24px rgba(18,10,6,.7);overflow:hidden;pointer-events:none;display:none;
+    z-index:5;background:var(--stage)}
+  .loupe canvas{display:block;width:100%;height:100%}
+  /* 悬浮信息条：贴画布左上，不占行高 */
+  .hud{position:absolute;top:12px;left:12px;z-index:4;padding:4px 12px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);color:var(--ok);font-size:12px;
+    font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+/* ============ @module result · 右下浮动结果卡 ============ */
+  .result{position:absolute;right:16px;bottom:16px;z-index:6;width:330px;max-width:calc(100% - 32px);
+    border:1px solid var(--warn);border-radius:10px;padding:12px;background:var(--panel);
+    box-shadow:0 8px 30px rgba(18,10,6,.65);display:flex;gap:12px;align-items:center}
+  /* 预览区固定 140×140 棋盘底，图片按输出画布宽高比居中显示（最长边 140px） */
+  .result .preview{width:140px;height:140px;flex:0 0 auto;display:flex;align-items:center;
+    justify-content:center;border-radius:5px;overflow:hidden;
+    background:repeating-conic-gradient(#3a2c22 0% 25%,#2a1f18 0% 50%) 50%/16px 16px}
+  .result .preview img{display:block;max-width:100%;max-height:100%;width:auto;height:auto}
+  .result .meta{font-size:12px;line-height:1.7;min-width:0;word-break:break-word}
+  .result .meta b{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="appshell">
+<!-- ① 顶栏 64px：品牌 / 打开图片在左；视图组与导出按钮已下放参数栏 -->
+<header class="topbar">
+  <div class="brand"><h1>图片裁剪</h1><span class="sub">单文件 · 本地处理 · 不上传</span></div>
+  <button id="drop" class="openbtn" type="button" title="点击选择 · 拖放 · Ctrl+V / ⌘V 粘贴">打开图片</button>
+  <input id="file" type="file" accept="image/*">
+  <div class="spacer"></div>
+</header>
+
+<!-- ② 参数栏 288px + ③ 画布区铺满剩余 -->
+<div id="editor" class="workspace" hidden>
+  <aside class="sidebar">
+    <!-- 视图组：置于「裁剪」区块之上 -->
+  <div class="viewgroup">
+    <label for="dispZoom">显示</label>
+    <select id="dispZoom" aria-label="显示倍率">
+      <option value="fit" selected>适应窗口</option>
+      <option value="0.5">50%</option><option value="0.75">75%</option>
+      <option value="1">100%</option><option value="1.25">125%</option>
+      <option value="1.5">150%</option><option value="2">200%</option>
+      <option value="3">300%</option><option value="4">400%</option>
+    </select>
+    <button id="resetView" class="btn" title="一键切到 100% 并居中">100%</button>
+    <label for="loupeZoom">放大镜</label>
+    <select id="loupeZoom" aria-label="放大镜倍率">
+      <option value="2">2×</option><option value="4" selected>4×</option>
+      <option value="6">6×</option><option value="8">8×</option>
+    </select>
+    <button id="fitView" class="btn" title="一键切到适应窗口并居中">自适应</button>
+  </div>
+
+    <section class="card">
+      <h2>裁剪</h2>
+      <div class="row"><label for="ratio">比例</label>
+        <select id="ratio">
+          <option value="0">自由</option><option value="1">1:1</option>
+          <option value="1.3333333333">4:3</option><option value="1.7777777778">16:9</option>
+        </select>
+      </div>
+      <div class="row"><label>旋转</label>
+        <div class="rotbtns"><button id="rotL" class="btn">↶ 90°</button><button id="rotR" class="btn">↷ 90°</button></div>
+      </div>
+      <div class="fields">
+        <div class="field"><label for="inX">X (原图 px)</label><input id="inX" type="number" min="0" step="1"></div>
+        <div class="field"><label for="inY">Y (原图 px)</label><input id="inY" type="number" min="0" step="1"></div>
+        <div class="field"><label for="inW">宽 W</label><input id="inW" type="number" min="1" step="1"></div>
+        <div class="field"><label for="inH">高 H</label><input id="inH" type="number" min="1" step="1"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>导出</h2>
+      <div class="row"><label for="fmt">输出格式</label><select id="fmt"><option value="keep">保持原格式</option></select></div>
+      <div class="row"><label for="maxEdge">最长边 px</label><input id="maxEdge" type="number" min="0" step="1" value="0" title="0 = 不缩"></div>
+      <div class="row"><label for="compress">压缩 <span id="pVal">0</span>%</label>
+        <input id="compress" type="range" min="0" max="90" step="5" value="0">
+      </div>
+      <span class="qhint" id="qHint">按原图质量输出</span>
+      <button id="export" class="btn primary exportbtn">导出并下载</button>
+      <div class="estbar"><span id="estimate">预估导出 —</span></div>
+    </section>
+
+    <div class="statusbar"><div class="notes" id="notes"></div></div>
+  </aside>
+
+  <section class="canvasarea">
+    <!-- ④ 悬浮信息条，不占行高 -->
+    <div class="hud" id="readout">—</div>
+    <div id="viewport" class="viewport">
+      <div id="stage" class="stage">
+        <img id="view" alt="待裁剪图片">
+        <div id="box" class="box" tabindex="0" aria-label="裁剪框，方向键移动，Shift 加速">
+          <div class="thirds"></div>
+          <span class="handle nw" data-h="nw"></span><span class="handle ne" data-h="ne"></span>
+          <span class="handle sw" data-h="sw"></span><span class="handle se" data-h="se"></span>
+          <span class="handle edge n" data-h="n"></span><span class="handle edge s" data-h="s"></span>
+          <span class="handle edge w" data-h="w"></span><span class="handle edge e" data-h="e"></span>
+        </div>
+        <!-- ⑤ 局部放大镜 -->
+        <div id="loupe" class="loupe"><canvas id="loupeCanvas" width="140" height="140"></canvas></div>
+      </div>
+    </div>
+    <!-- ⑥ 右下浮动结果卡 -->
+    <div class="result" id="result" hidden>
+      <div class="preview"><img id="resultImg" alt="导出结果预览"></div>
+      <div class="meta" id="resultMeta"></div>
+    </div>
+  </section>
+</div>
+</div><!-- /.appshell -->
