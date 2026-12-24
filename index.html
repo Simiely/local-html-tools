@@ -80,7 +80,6 @@ main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
 .visual{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:12px;
   display:flex;align-items:center;justify-content:center}
 .ui-shot{width:100%;height:auto;max-width:336px;display:block}
-.caption{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
 
 /* ===== @module tools —— 卡片网格 ===== */
 .rule{height:1px;background:var(--line);border:0;margin:0}
@@ -255,7 +254,7 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <button class="hero-arrow" id="heroNext" type="button" aria-label="下一个工具">›</button>
     </div>
     <div class="hero-slide" id="heroSlide">
-      <p class="eyebrow">本地 · 单文件 · 零依赖<span class="hero-count" id="heroCount">1 / 2</span></p>
+      <p class="eyebrow">本地 · 单文件 · 零依赖<span class="hero-count" id="heroCount" aria-live="polite">1 / 2</span></p>
       <h2 id="hero-title">图片裁剪工具</h2>
       <p class="sub" id="heroSub">裁剪、比例锁、格式转换与压缩；带局部放大镜与质量控制。每个工具就是一个自包含的 HTML 文件：点开即用，不安装、不联网。</p>
       <div class="actions">
@@ -268,7 +267,6 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <div class="visual">
           <svg class="ui-shot" viewBox="0 0 360 200"><use id="heroUi" href="#ui-crop"/></svg>
         </div>
-        <p class="caption" id="heroCaption" aria-live="polite">工具 1 / 2 · 打开一个 HTML，就打开一个工具</p>
     </div>
   </section>
 
@@ -342,7 +340,6 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     el('heroDownload').setAttribute('href', d.href);
     el('heroUi').setAttribute('href', d.ui);
     el('heroCount').textContent = (k + 1) + ' / ' + n;
-    el('heroCaption').textContent = '工具 ' + (k + 1) + ' / ' + n + ' · 打开一个 HTML，就打开一个工具';
   }
   function select(k, remember, animate) {
     var next = ((k % n) + n) % n;

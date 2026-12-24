@@ -2,6 +2,18 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.4.1 — 2026-12-24
+
+### Changed
+
+- 移除首图底部 caption「工具 N / N · 打开一个 HTML，就打开一个工具」：序号与 eyebrow 的 `#heroCount` 重复，slogan 已是主标题，属冗余信息
+- `aria-live="polite"` 播报职责收敛到已有的 `#heroCount`（不新增 UI 元素）；切换时主标题 / 副标题 / CTA / 下载 / 配图 / 序号照常同步
+- 删除 `.caption` CSS、`#heroCaption` DOM 与脚本写入；`verify-standard.py` 增加「caption 已废弃 / 序号播报仍在」守护断言，正对照扩到 8 项全红
+
+### Added
+
+- 门户实测扩到 91 项，含「底部 caption 已移除」与「序号接管 aria-live 播报」
+
 ## v1.4.0 — 2026-12-24
 
 ### Fixed

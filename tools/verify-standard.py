@@ -105,7 +105,7 @@ def verify(strict=False):
         check(len(p.opens) == len(p.cards) and sorted(p.opens) == sorted(p.cards),
               f'「打开工具」链接 {len(p.opens)} 个与卡片 {len(p.cards)} 张不一致')
         for ident in ['id="heroPrev"', 'id="heroNext"', 'id="heroCount"', 'id="heroUi"',
-                      'id="heroCta"', 'id="heroDownload"', 'id="heroCaption"']:
+                      'id="heroCta"', 'id="heroDownload"']:
             check(ident in html, f'首图轮播缺 {ident}')
         check(html.count('class="hero-arrow"') == 2, '首图左右箭头不是恰好 2 个')
         check('class="switcher"' not in html and 'class="sw-btn"' not in html,
@@ -132,6 +132,11 @@ def verify(strict=False):
         check(all(u.startswith('#ui-') for u in uis), f'data-ui 命名不规范：{uis}')
         check(all(u[1:] in syms for u in uis), f'data-ui 指向的界面 symbol 缺失：{uis} / {syms}')
         check('class="ui-shot"' in html, '首图缺工具界面 SVG 容器')
+        # 底部 caption 已废弃：序号与播报都收敛到 eyebrow 的 heroCount，不新增 UI
+        check('id="heroCaption"' not in html and 'class="caption"' not in html,
+              '门户仍有底部 caption（已废弃，序号与播报应在 heroCount）')
+        check('id="heroCount" aria-live="polite"' in html,
+              '序号播报缺失：删 caption 后 heroCount 必须接管 aria-live')
         check("closest('a')" in scr, '卡片点击未排除内部链接（点打开工具会被当成选中）')
         check(not re.search(r'共\s*\d+\s*个', idx.read_text(encoding='utf-8')),
               '门户出现旧的「共 N 个」数量声明（数量只允许 data-tools 一处）')
@@ -190,6 +195,7 @@ def main():
              '<span class="chip is-on">全部</span><p>怎么加新工具</p>', '开发者维护说明', False),
             ('index.html', ".grid .tool[data-href]", ".grid .nothing", '轮播真源', False),
             ('apps/image-cropper/图片裁剪工具.html', 'const OutputContract =', 'const NoContract =', '输出意图契约', False),
+            ('index.html', 'id="heroCount" aria-live="polite"', 'id="heroCount"', '序号播报', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:
