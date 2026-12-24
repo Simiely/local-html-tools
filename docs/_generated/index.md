@@ -47,6 +47,7 @@ related: []
 | [门禁全绿之前必须先证明断言真的会红](../问题记录/06-测试说谎.md) | high | 回归脚本硬编码旧文案让新语义假红；K12 正则双捕获组让门禁崩溃；合成 TouchEvent 不走产品监听的 pointer 通道；把单容器 scrollWidth=1200 误判为横向溢出；静态审计把 :root 正则命中的 color-scheme 块当成 token 散落；frontmatter 里含 `#dbe7ff` 的 symptom 被 YAML 当注释截断，生成索引只剩半句。 | `docs.index` | resolved |
 | [一个宽度概念被 14 条断点覆盖分别决策就是缠绕](../问题记录/03-UI缠绕与断点补丁.md) | medium | token、grid、clamp、2 个断点共 14 条覆盖、JS 里 20 处布局感知，50 行宽度/高度决策；窄窗口 HUD 被挤成竖条，只能再加隐藏补丁。 | `docs.index` | resolved |
 | [透明边带向框内外各扩 15px 会让拖边与收边都失控](../问题记录/02-边带命中区过宽误判拖框体.md) | medium | 边带 ::after{inset:-15px} 把命中区撑到 40px 厚，拖框体靠近边时被误判为缩放；拉到最边界后往回拖总差一截收不到线上。 | `docs.index` | resolved |
+| [第二套解码内核的接入：wasm 内联路径、WebGL 取色边界与骨架契约](../问题记录/08-wasm内联与WebGL取色边界.md) | medium | 官方快速开始用 fetch 加载 libpag.wasm，在 file:// 不透明来源下被 CORS 拦；gl.readPixels 读默认 framebuffer 全 0 被误判成"没渲染"；WebGL canvas 的 toDataURL 取色得到 alpha=0；内核复用 UI 骨架却用 .hidden / is-on / 1/totalFrames 另一套类名与刻度，导致侧栏永不显示、清空按钮点不到、方向键不严格走一格。 | `docs.index` | resolved |
 
 ## 全部页面
 
@@ -61,4 +62,5 @@ related: []
 | `docs.pitfall.edge-hitband` | [透明边带向框内外各扩 15px 会让拖边与收边都失控](../问题记录/02-边带命中区过宽误判拖框体.md) | explanation | pitfall | resolved |
 | `docs.pitfall.full-size-export` | [全图原尺寸导出体积暴涨的根因是没有输出意图判定面](../问题记录/01-全图原尺寸导出体积暴涨.md) | explanation | pitfall | resolved |
 | `docs.pitfall.test-lies` | [门禁全绿之前必须先证明断言真的会红](../问题记录/06-测试说谎.md) | explanation | pitfall | resolved |
+| `docs.pitfall.wasm-inline-webgl-pick` | [第二套解码内核的接入：wasm 内联路径、WebGL 取色边界与骨架契约](../问题记录/08-wasm内联与WebGL取色边界.md) | explanation | pitfall | resolved |
 | `docs.usage` | [使用说明](../usage.md) | how-to | standard | active |

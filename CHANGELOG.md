@@ -2,6 +2,27 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.5.0 — 2026-12-24（新增 PAG 播放器与门户第三张卡片）
+
+### Added
+
+- `apps/pag-player/PAG播放器.html`：独立单文件 PAG 播放器（3.79 MiB），内联 libpag 4.1.8 Web SDK（`libpag.min.js` + `libpag.wasm` 经 Base64 内联），`PAGInit({wasmBinary})` 不经 fetch，`file://` 双击即用、零联网；UI 骨架与 Lottie 播放器 CSS 逐字节一致，复用 `epoch + commit + endSession` 会话世代并把 `PAGView/PAGFile.destroy()` 纳入资源账本
+- `apps/pag-player/LICENSE.txt` / `NOTICE.txt`：libpag Apache-2.0 完整许可证与第三方组件清单、归属与内联修改说明
+- 门户第三张卡片 + `#i-pag` 图标 + `#ui-pag` 自身界面 SVG；`data-tools` 2→3、README 清单加行、`schema/sources.json` 登记新真源、首图序号 1/3
+- `tests/test_pag_player.cjs`（58 项专项）与 `tests/test_portal.cjs`（门户实测）收进仓库并接进 `gate_release.py` / CI；`tests/fixtures/like.pag` 作为输入夹具白名单入库
+- `docs/问题记录/08-wasm内联与WebGL取色边界.md`：一坑一篇记录 wasm 内联加载路径、WebGL 绘制缓冲不保留、类名第二份事实与帧刻度分母
+
+### Changed
+
+- 发布门禁 20 → 22 步；AGENTS 常用命令与 CI step 名同步；`verify-standard.py` 正对照用例同步到 `data-tools="3"` 与 22/22
+- DEVELOPMENT 问题记录索引挂第 8 篇；`docs/index.md` 同步；生成物由 `generate.py --write` 重建
+
+### 边界
+
+- 官方 libpag Web 兼容表未列鸿蒙 ArkWeb；带 BMP 序列帧的 PAG 在 Firefox / iOS Safari / 部分 Android 浏览器存在已知限制，真机矩阵未测
+- 「画面取色」因 WebGL canvas 不保留绘制缓冲而如实隐藏；保底通道为 `<input type="color">`，增强通道为 EyeDropper（能力检测）
+- 实测环境为 Chromium 156 headless；体积约为 Lottie 播放器的 11.7 倍，`PAGInit` 约 51 ms
+
 ## v1.4.3 — 2026-12-24（文档维护与知识沉淀，仅本地整理）
 
 ### Changed

@@ -59,6 +59,12 @@ ok='layout 读 3 次' in rd and 'DOM 写 0.005 次' in rd
 print(('PASS  ' if ok else 'FAIL  ')+'K10 合帧插桩（同帧 1000 次 move）  | '+last.strip()[:150])
 R.append({'name':'K10 合帧插桩','ok':ok,'match':last})
 
+# 14 PAG 播放器专项（file:// 内联 wasm、会话世代、降级路径、变异防退化）
+R.append(run('K14 PAG 播放器专项','node tests/test_pag_player.cjs',
+             r'==== PAG 播放器专项 : (\d+/\d+) PASS ===='))
+# 15 门户实测（首图轮播、卡片选中/跳转分离、图标与视口）
+R.append(run('K15 门户实测','node tests/test_portal.cjs',
+             r'==== 门户实测 : (\d+/\d+) PASS ===='))
 p=sum(1 for x in R if x['ok']);n=len(R)
 print('\n==== 发布门禁 : '+str(p)+'/'+str(n)+' PASS ====')
 json.dump(R,open(ROOT+'/tests/fixtures/release_gate.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)

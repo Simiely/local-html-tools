@@ -1,0 +1,8 @@
+# NOTICE · PAG 播放器
+
+本工具内联了 `libpag.min.js` 与 `libpag.wasm`（libpag 4.1.8，Web SDK），取自 npm 包 `libpag@4.1.8` 的 `lib/` 目录；PAG 解码能力由腾讯 libpag 提供，遵循 Apache-2.0，完整许可证与第三方组件清单见 [LICENSE.txt](LICENSE.txt)。
+
+- Copyright (C) 2025 Tencent. All rights reserved.
+- 内联时对 `libpag.min.js` 只做了一处处理：移除 `//# sourceMappingURL=libpag.min.js.map`，避免外部请求；WASM 以 Base64 内联并通过 `PAGInit({wasmBinary})` 传递，不经网络加载。
+- 本工具其余部分（UI、会话世代机制）为本仓原创，不构成 libpag 的修改或衍生声明。
+- 接入与使用还应遵守 PAG SDK 个人信息保护规则；本工具不联网、不上传任何文件。

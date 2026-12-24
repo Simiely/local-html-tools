@@ -169,6 +169,17 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <path d="M20 18 L31 24 L20 30 Z" fill="var(--accent)" stroke="var(--accent)"/>
     </g>
   </symbol>
+  <symbol id="i-pag" viewBox="0 0 48 48">
+    <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="9" width="36" height="30" rx="4"/>
+      <path d="M6 17 H42"/>
+      <path d="M21 22 L31 28 L21 34 Z" fill="var(--accent)" stroke="var(--accent)"/>
+    </g>
+    <g fill="currentColor" opacity=".7">
+      <rect x="11" y="11.5" width="3" height="3" rx=".6"/><rect x="16" y="11.5" width="3" height="3" rx=".6"/>
+    </g>
+    <rect x="35" y="10.5" width="4" height="4" rx="1" fill="var(--accent)"/>
+  </symbol>
   <!-- 首图配图：每个工具按自身界面绘制的简化 SVG（与卡片 data-ui 对应） -->
   <symbol id="ui-crop" viewBox="0 0 360 200">
     <g fill="none" stroke="var(--line)" stroke-width="1.5">
@@ -231,6 +242,43 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <rect x="284" y="162" width="16" height="8" rx="2"/><rect x="306" y="162" width="28" height="8" rx="2"/>
     </g>
   </symbol>
+  <symbol id="ui-pag" viewBox="0 0 360 200">
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="8" y="18" width="344" height="164" rx="8" fill="var(--panel)"/>
+      <path d="M8 38 H352"/>
+    </g>
+    <g fill="var(--dim)"><circle cx="20" cy="28" r="3"/><circle cx="32" cy="28" r="3"/><circle cx="44" cy="28" r="3"/></g>
+    <circle cx="20" cy="28" r="3" fill="var(--accent)"/>
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="18" y="46" width="92" height="104" rx="4" fill="var(--card)"/>
+      <rect x="118" y="46" width="224" height="104" rx="4" fill="var(--input)"/>
+    </g>
+    <g fill="var(--input)" stroke="var(--line)" stroke-width="1">
+      <rect x="26" y="54" width="76" height="20" rx="3"/>
+      <rect x="26" y="80" width="76" height="20" rx="3"/>
+      <rect x="26" y="106" width="76" height="20" rx="3"/>
+    </g>
+    <rect x="26" y="54" width="76" height="20" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <g fill="var(--dim)" opacity=".8"><rect x="32" y="62" width="42" height="4" rx="2"/>
+      <rect x="32" y="88" width="54" height="4" rx="2"/><rect x="32" y="114" width="36" height="4" rx="2"/></g>
+    <!-- WebGL 图层网格与位图块：PAG 二进制动效的自身界面特征 -->
+    <g stroke="var(--line)" stroke-width="1" opacity=".7"><path d="M130 140 L230 56 M170 146 L270 60"/></g>
+    <g fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2">
+      <rect x="132" y="58" width="26" height="26" rx="2"/><rect x="164" y="58" width="26" height="26" rx="2"/>
+      <rect x="132" y="90" width="26" height="26" rx="2"/>
+    </g>
+    <circle cx="230" cy="98" r="30" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M222 86 L244 98 L222 110 Z" fill="var(--accent)"/>
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="18" y="158" width="324" height="16" rx="4" fill="var(--card)"/>
+    </g>
+    <rect x="28" y="164" width="196" height="4" rx="2" fill="var(--dim)"/>
+    <rect x="28" y="164" width="64" height="4" rx="2" fill="var(--accent)"/>
+    <g fill="var(--muted)">
+      <rect x="240" y="162" width="16" height="8" rx="2"/><rect x="262" y="162" width="16" height="8" rx="2"/>
+      <rect x="284" y="162" width="16" height="8" rx="2"/><rect x="306" y="162" width="28" height="8" rx="2"/>
+    </g>
+  </symbol>
   <symbol id="i-arrow" viewBox="0 0 60 20">
     <g fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 10 H50"/><path d="M42 2 L50 10 L42 18"/>
@@ -254,7 +302,7 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <button class="hero-arrow" id="heroNext" type="button" aria-label="下一个工具">›</button>
     </div>
     <div class="hero-slide" id="heroSlide">
-      <p class="eyebrow">本地 · 单文件 · 零依赖<span class="hero-count" id="heroCount" aria-live="polite">1 / 2</span></p>
+      <p class="eyebrow">本地 · 单文件 · 零依赖<span class="hero-count" id="heroCount" aria-live="polite">1 / 3</span></p>
       <h2 id="hero-title">图片裁剪工具</h2>
       <p class="sub" id="heroSub">裁剪、比例锁、格式转换与压缩；带局部放大镜与质量控制。每个工具就是一个自包含的 HTML 文件：点开即用，不安装、不联网。</p>
       <div class="actions">
@@ -276,7 +324,7 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <div class="tools-head">
       <h2 id="tools-title">全部工具</h2>
       <!-- 数量唯一声明点；data-tools 供 verify-standard.py 机读 -->
-      <span class="count" data-tools="2">2 个</span>
+      <span class="count" data-tools="3">3 个</span>
     </div>
 
     <!-- 分类胶囊：仅当工具 ≥2 类时才增加第二个 .chip，且只列确实有成员的分类 -->
@@ -301,7 +349,13 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
         <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
         <div class="tool-foot"><a class="open" href="apps/lottie-player/Lottie播放器.html">打开工具 →</a><span class="meta">Windows · macOS · 鸿蒙</span></div>
       </div>
-      <div class="tool slot" aria-hidden="true"><strong>后续工具位</strong><span>复制一张卡片即可生长</span></div>
+      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/pag-player/PAG播放器.html" data-ui="#ui-pag">
+        <span class="ico-box"><svg aria-hidden="true"><use href="#i-pag"/></svg></span>
+        <h3>PAG 播放器</h3>
+        <p>拖入 .pag 即播；内联 libpag Web SDK，逐帧、倍速与自定义背景。</p>
+        <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">WebAssembly</span></div>
+        <div class="tool-foot"><a class="open" href="apps/pag-player/PAG播放器.html">打开工具 →</a><span class="meta">WebAssembly · WebGL</span></div>
+      </div>
     </div>
   </section>
 </main>

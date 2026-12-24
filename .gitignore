@@ -39,3 +39,6 @@ tests/fixtures/*
 __pycache__/
 *.pyc
 node_modules/
+
+# PAG 播放器专项样本（输入夹具，白名单入库）
+!tests/fixtures/like.pag

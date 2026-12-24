@@ -213,7 +213,7 @@ def main():
     if a.self_test:
         cases = [
             ('AGENTS.md', r'> 📌 \*\*文档基线\*\*[^\n]*', '> 📌 **文档基线**：未完成', '基线行', True),
-            ('index.html', 'data-tools="2"', 'data-tools="9"', 'data-tools', False),
+            ('index.html', 'data-tools="3"', 'data-tools="9"', 'data-tools', False),
             ('index.html', '<link rel="icon" type="image/svg+xml" href="favicon.svg">', '', 'favicon.svg', False),
             ('index.html', '--on-accent:#1a120d', '--on-accent:#fff6ea', '对比度', False),
             ('index.html', '<span class="chip is-on">全部</span>',
@@ -221,7 +221,7 @@ def main():
             ('index.html', ".grid .tool[data-href]", ".grid .nothing", '轮播真源', False),
             ('apps/image-cropper/图片裁剪工具.html', 'const OutputContract =', 'const NoContract =', '输出意图契约', False),
             ('index.html', 'id="heroCount" aria-live="polite"', 'id="heroCount"', '序号播报', False),
-            ('AGENTS.md', '20/20 发布门禁', '17/17 发布门禁', '门禁步数', False),
+            ('AGENTS.md', '22/22 发布门禁', '20/20 发布门禁', '门禁步数', False),
             ('DEVELOPMENT.md', '失败修到全绿', '失败修到 17/17', '维护流程数字', False),
         ]
         ok = True

@@ -12,6 +12,7 @@
 |---|---|---|
 | 图片裁剪工具 | [apps/image-cropper/](apps/image-cropper/README.md) | 裁剪 / 比例锁 / 格式转换 / 压缩 / 局部放大镜；Windows · macOS · 鸿蒙通用 |
 | Lottie 播放器 | [apps/lottie-player/](apps/lottie-player/README.md) | 拖入 JSON 即播 / 逐帧控制 / 自定义背景色与吸色；内联 lottie-web 5.12.2 |
+| PAG 播放器 | [apps/pag-player/](apps/pag-player/README.md) | 拖入 .pag 即播 / 逐帧与倍速 / 自定义背景；内联 libpag Web SDK（Apache-2.0，见 NOTICE.txt） |
 
 新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片并更新 `data-tools`（唯一数量声明）；首图轮播与左右箭头由卡片网格自动生成，无需改首图、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片数 = `data-tools` = 本表行数，并校验首图从卡片单一真源生成、卡片不是整卡链接、favicon 全套与 token 对比度。
 

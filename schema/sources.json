@@ -31,6 +31,22 @@
         "CHANGELOG.md",
         "apps/lottie-player/README.md"
       ]
+    },
+    {
+      "truth": "apps/pag-player/PAG播放器.html",
+      "patterns": [
+        "id=\"([a-zA-Z][a-zA-Z0-9_-]*)\""
+      ],
+      "token_pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$",
+      "docs": [],
+      "co_change": true,
+      "co_change_docs": [
+        "index.html",
+        "README.md",
+        "DEVELOPMENT.md",
+        "CHANGELOG.md",
+        "apps/pag-player/README.md"
+      ]
     }
   ],
   "knowledge": []

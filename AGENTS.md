@@ -31,7 +31,7 @@
 ## 常用命令
 
 ```bash
-python tests/gate_release.py                         # 20/20 发布门禁（20 步，唯一调度入口）
+python tests/gate_release.py                         # 22/22 发布门禁（22 步，唯一调度入口）
 python tools/repo-kit/check_repo.py --root .          # 结构/链接/真源
 python tools/repo-kit/generate.py --root . --check    # 生成物一致性
 pwsh tools/update-repo-kit.ps1 -Check                 # kit 锁（CI）
