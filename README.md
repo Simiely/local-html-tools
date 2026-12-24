@@ -1,4 +1,4 @@
-# local-html-tools · 本地单文件 HTML 工具集合
+# 本地网页工具 local-html-tools · 本地单文件 HTML 工具集合
 
 零依赖、零联网、`file://` 双击即用的单文件 HTML 工具集合。每个工具独占一个子目录，互不共享构建链。
 

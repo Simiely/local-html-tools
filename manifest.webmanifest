@@ -1,6 +1,6 @@
 {
-  "name": "local-html-tools · 本地单文件工具集",
-  "short_name": "html-tools",
+  "name": "本地网页工具 local-html-tools · 本地单文件工具集",
+  "short_name": "本地网页工具",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

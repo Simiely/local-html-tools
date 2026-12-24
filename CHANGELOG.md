@@ -2,6 +2,13 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.2.1 — 2026-12-24
+
+### Changed
+
+- 站点品牌标题统一为「本地网页工具 local-html-tools」：`index.html` 的 `<title>` 与顶栏 h1、README 一级标题、`manifest.webmanifest` 名称同步；Hero 价值主标题不变
+- `meta description` 与 manifest `short_name` 补中文名
+
 ## v1.2.0 — 2026-12-24
 
 ### Added
