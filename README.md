@@ -2,7 +2,7 @@
 
 零依赖、零联网、`file://` 双击即用的单文件 HTML 工具集合。每个工具独占一个子目录，互不共享构建链。
 
-**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页（首图轮播 + 卡片网格）：首图左右箭头循环切换工具，标题/描述/CTA/配图/序号整体同步，下方卡片随之高亮；点卡片只选中并反向同步首图（不跳转），点「打开工具 →」才打开工具；也可直接下载单个 HTML 本地双击使用。
+**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页（首图轮播 + 卡片网格）：首图左右箭头循环切换工具，标题/描述/CTA/配图/序号整体同步，配图是各工具自身界面的简化 SVG（卡片 `data-ui` 指定，压缩到 360 宽）；点卡片只选中并反向同步首图（不跳转），点「打开工具 →」才打开工具；也可直接下载单个 HTML 本地双击使用。
 
 门户只服务使用者：品牌图标是「容器 + 2×2 工具」的几何 mark（[favicon.svg](favicon.svg) 及全套图标），单个工具用自己的取景图标；维护说明不在门户上，见本文件与 DEVELOPMENT.md。
 

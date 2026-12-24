@@ -65,7 +65,7 @@ header{border-bottom:1px solid var(--line);background:var(--panel)}
 
 /* ===== @module hero —— 五部件：眉标/主标题/副标题/唯一 CTA/配图 ===== */
 main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) 524px;gap:48px;padding:48px 60px 32px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;padding:40px 60px 28px;align-items:center}
 .eyebrow{font-size:15px;font-weight:700;letter-spacing:2px;color:var(--accent);margin:0 0 24px}
 .hero h2{font-size:46px;line-height:1.2;margin:0;font-weight:700;letter-spacing:.5px}
 .sub{font-size:17px;line-height:1.65;color:var(--muted);margin:24px 0 0;max-width:640px}
@@ -76,23 +76,11 @@ main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
 .alt{font-size:15px;color:var(--muted);text-decoration:none;min-height:24px;display:inline-flex;align-items:center}
 .alt:hover{color:var(--ink);text-decoration:underline}
 
-/* Hero 配图：纯几何「一个文件 → 一个完整工具」，无位图、无外链 */
-.visual{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:32px;display:flex;align-items:center;justify-content:center;gap:24px}
-.file{width:150px;height:190px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-card);padding:20px;flex:none}
-.file .l1{height:5px;width:110px;background:var(--muted);border-radius:3px}
-.file .l2{height:5px;width:90px;background:var(--dim);border-radius:3px;margin-top:12px}
-.file .l3{height:5px;width:110px;background:var(--dim);border-radius:3px;margin-top:12px}
-.file .win{margin-top:28px;height:62px;border:1.5px solid var(--accent);border-radius:6px;background:var(--input);display:flex;align-items:center;justify-content:center}
-.file .win svg{width:40px;height:40px}
-.arrow{width:60px;flex:none}
-.winbig{width:182px;height:190px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-card);flex:none;overflow:hidden}
-.winbig .bar{height:30px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px}
-.winbig .bar i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
-.winbig .bar i:first-child{background:var(--accent)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px}
-.tiles i{height:52px;border:1px solid var(--dim);border-radius:6px;background:var(--input);display:block}
-.tiles i:first-child{border:2px solid var(--accent)}
-.caption{font-size:14px;color:var(--muted);text-align:center;margin:16px 0 0}
+/* Hero 配图：各工具自身界面的简化 SVG，压缩到 360×200，不留通用几何大块 */
+.visual{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:12px;
+  display:flex;align-items:center;justify-content:center}
+.ui-shot{width:100%;height:auto;max-width:336px;display:block}
+.caption{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
 
 /* ===== @module tools —— 卡片网格 ===== */
 .rule{height:1px;background:var(--line);border:0;margin:0}
@@ -134,7 +122,6 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
 /* ===== @module breakpoints —— 末行自然留空，不拉伸 ===== */
 @media (max-width:1023px){
   .hero{grid-template-columns:1fr;gap:32px}
-  .visual{max-width:560px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:599px){
@@ -152,14 +139,6 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
   .sub{font-size:15px}
   .actions{gap:16px}
   .cta{min-height:48px;font-size:15px}
-  .visual{padding:20px;gap:12px}
-  .file{width:104px;height:140px;padding:14px}
-  .file .l1,.file .l3{width:76px}.file .l2{width:60px}
-  .file .win{margin-top:16px;height:44px}.file .win svg{width:28px;height:28px}
-  .arrow{width:32px}
-  .winbig{width:120px;height:140px}
-  .winbig .bar{height:24px;padding:0 10px}
-  .tiles{gap:8px;padding:10px}.tiles i{height:36px}
   .tools-head{margin:32px 0 12px}
   .grid{grid-template-columns:1fr}
   .slot{display:none}   /* 单列下占位卡只留空白，隐藏 */
@@ -189,6 +168,68 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <rect x="6" y="9" width="36" height="30" rx="4"/>
       <path d="M20 18 L31 24 L20 30 Z" fill="var(--accent)" stroke="var(--accent)"/>
+    </g>
+  </symbol>
+  <!-- 首图配图：每个工具按自身界面绘制的简化 SVG（与卡片 data-ui 对应） -->
+  <symbol id="ui-crop" viewBox="0 0 360 200">
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="8" y="18" width="344" height="164" rx="8" fill="var(--panel)"/>
+      <path d="M8 38 H352"/>
+    </g>
+    <g fill="var(--dim)"><circle cx="20" cy="28" r="3"/><circle cx="32" cy="28" r="3"/><circle cx="44" cy="28" r="3"/></g>
+    <circle cx="20" cy="28" r="3" fill="var(--accent)"/>
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="18" y="46" width="80" height="126" rx="4" fill="var(--card)"/>
+      <rect x="106" y="46" width="236" height="126" rx="4" fill="var(--input)"/>
+    </g>
+    <g fill="var(--dim)" opacity=".75">
+      <rect x="26" y="56" width="64" height="4" rx="2"/><rect x="26" y="70" width="48" height="4" rx="2"/>
+      <rect x="26" y="84" width="64" height="4" rx="2"/>
+    </g>
+    <g fill="none" stroke="var(--line)" stroke-width="1">
+      <rect x="26" y="98" width="64" height="22" rx="3"/><rect x="26" y="126" width="64" height="22" rx="3"/>
+    </g>
+    <rect x="112" y="50" width="88" height="8" rx="4" fill="var(--dim)" opacity=".45"/>
+    <rect x="140" y="66" width="168" height="84" rx="2" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <g stroke="var(--dim)" stroke-width="1" opacity=".7">
+      <path d="M196 66 V150 M252 66 V150 M140 94 H308 M140 122 H308"/>
+    </g>
+    <g fill="var(--accent)">
+      <rect x="136" y="62" width="8" height="8" rx="1"/><rect x="304" y="62" width="8" height="8" rx="1"/>
+      <rect x="136" y="146" width="8" height="8" rx="1"/><rect x="304" y="146" width="8" height="8" rx="1"/>
+    </g>
+    <circle cx="320" cy="160" r="16" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <g stroke="var(--accent)" stroke-width="1.5"><path d="M320 150 V170 M310 160 H330"/></g>
+  </symbol>
+  <symbol id="ui-lottie" viewBox="0 0 360 200">
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="8" y="18" width="344" height="164" rx="8" fill="var(--panel)"/>
+      <path d="M8 38 H352"/>
+    </g>
+    <g fill="var(--dim)"><circle cx="20" cy="28" r="3"/><circle cx="32" cy="28" r="3"/><circle cx="44" cy="28" r="3"/></g>
+    <circle cx="20" cy="28" r="3" fill="var(--accent)"/>
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="18" y="46" width="92" height="104" rx="4" fill="var(--card)"/>
+      <rect x="118" y="46" width="224" height="104" rx="4" fill="var(--input)"/>
+    </g>
+    <g fill="var(--input)" stroke="var(--line)" stroke-width="1">
+      <rect x="26" y="54" width="76" height="20" rx="3"/>
+      <rect x="26" y="80" width="76" height="20" rx="3"/>
+      <rect x="26" y="106" width="76" height="20" rx="3"/>
+    </g>
+    <rect x="26" y="54" width="76" height="20" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <g fill="var(--dim)" opacity=".8"><rect x="32" y="62" width="42" height="4" rx="2"/>
+      <rect x="32" y="88" width="54" height="4" rx="2"/><rect x="32" y="114" width="36" height="4" rx="2"/></g>
+    <circle cx="230" cy="98" r="30" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M222 86 L244 98 L222 110 Z" fill="var(--accent)"/>
+    <g fill="none" stroke="var(--line)" stroke-width="1.5">
+      <rect x="18" y="158" width="324" height="16" rx="4" fill="var(--card)"/>
+    </g>
+    <rect x="28" y="164" width="196" height="4" rx="2" fill="var(--dim)"/>
+    <rect x="28" y="164" width="88" height="4" rx="2" fill="var(--accent)"/>
+    <g fill="var(--muted)">
+      <rect x="240" y="162" width="16" height="8" rx="2"/><rect x="262" y="162" width="16" height="8" rx="2"/>
+      <rect x="284" y="162" width="16" height="8" rx="2"/><rect x="306" y="162" width="28" height="8" rx="2"/>
     </g>
   </symbol>
   <symbol id="i-arrow" viewBox="0 0 60 20">
@@ -225,17 +266,9 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     </div>
     <div class="hero-slide" aria-hidden="true">
       <div class="visual">
-        <div class="file">
-          <div class="l1"></div><div class="l2"></div><div class="l3"></div>
-          <div class="win"><svg><use id="heroIcon" href="#i-crop"/></svg></div>
+          <svg class="ui-shot" viewBox="0 0 360 200"><use id="heroUi" href="#ui-crop"/></svg>
         </div>
-        <svg class="arrow" viewBox="0 0 60 20"><use href="#i-arrow"/></svg>
-        <div class="winbig">
-          <div class="bar"><i></i><i></i><i></i></div>
-          <div class="tiles" id="heroTiles"><i></i><i></i><i></i><i></i></div>
-        </div>
-      </div>
-      <p class="caption" id="heroCaption" aria-live="polite">工具 1 / 2 · 打开一个 HTML，就打开一个工具</p>
+        <p class="caption" id="heroCaption" aria-live="polite">工具 1 / 2 · 打开一个 HTML，就打开一个工具</p>
     </div>
   </section>
 
@@ -256,14 +289,14 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
          同步更新 data-tools、README.md 清单表、schema/sources.json、CHANGELOG.md。
          verify-standard.py 会校验卡片数 = data-tools = README 清单行数。 -->
     <div class="grid">
-      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/image-cropper/图片裁剪工具.html">
+      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/image-cropper/图片裁剪工具.html" data-ui="#ui-crop">
         <span class="ico-box"><svg aria-hidden="true"><use href="#i-crop"/></svg></span>
         <h3>图片裁剪工具</h3>
         <p>裁剪、比例锁、格式转换与压缩；带局部放大镜与质量控制。</p>
         <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
         <div class="tool-foot"><a class="open" href="apps/image-cropper/图片裁剪工具.html">打开工具 →</a><span class="meta">Windows · macOS · 鸿蒙</span></div>
       </div>
-      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/lottie-player/Lottie播放器.html">
+      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/lottie-player/Lottie播放器.html" data-ui="#ui-lottie">
         <span class="ico-box"><svg aria-hidden="true"><use href="#i-play"/></svg></span>
         <h3>Lottie 播放器</h3>
         <p>拖入 JSON 即播；多文件列表、逐帧控制、自定义背景色与吸色。</p>
@@ -298,7 +331,7 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       href: c.getAttribute('data-href'),
       name: c.querySelector('h3').textContent,
       desc: c.querySelector('p').textContent,
-      icon: c.querySelector('use').getAttribute('href')
+      ui: c.getAttribute('data-ui')
     };
   }
   function paint(d, k) {
@@ -307,11 +340,9 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     el('heroCta').textContent = '打开' + d.name + ' →';
     el('heroCta').setAttribute('href', d.href);
     el('heroDownload').setAttribute('href', d.href);
-    el('heroIcon').setAttribute('href', d.icon);
+    el('heroUi').setAttribute('href', d.ui);
     el('heroCount').textContent = (k + 1) + ' / ' + n;
     el('heroCaption').textContent = '工具 ' + (k + 1) + ' / ' + n + ' · 打开一个 HTML，就打开一个工具';
-    var tiles = el('heroTiles').children;
-    for (var t = 0; t < tiles.length; t++) tiles[t].style.border = (t === k % tiles.length) ? '2px solid var(--accent)' : '';
   }
   function select(k, remember, animate) {
     var next = ((k % n) + n) % n;

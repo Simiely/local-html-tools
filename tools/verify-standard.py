@@ -104,8 +104,8 @@ def verify(strict=False):
               '卡片仍是 <a>（整卡点击会跳转；应为可聚焦 div + 独立 .open 链接）')
         check(len(p.opens) == len(p.cards) and sorted(p.opens) == sorted(p.cards),
               f'「打开工具」链接 {len(p.opens)} 个与卡片 {len(p.cards)} 张不一致')
-        for ident in ['id="heroPrev"', 'id="heroNext"', 'id="heroCount"', 'id="heroIcon"',
-                      'id="heroCta"', 'id="heroDownload"', 'id="heroCaption"', 'id="heroTiles"']:
+        for ident in ['id="heroPrev"', 'id="heroNext"', 'id="heroCount"', 'id="heroUi"',
+                      'id="heroCta"', 'id="heroDownload"', 'id="heroCaption"']:
             check(ident in html, f'首图轮播缺 {ident}')
         check(html.count('class="hero-arrow"') == 2, '首图左右箭头不是恰好 2 个')
         check('class="switcher"' not in html and 'class="sw-btn"' not in html,
@@ -115,6 +115,13 @@ def verify(strict=False):
         check('.tool.is-active' in html, '缺卡片高亮态样式')
         scr = html.split('<script>')[-1].split('</script>')[0] if '<script>' in html else ''
         check('apps/' not in scr, '切换脚本里出现硬编码工具路径（第二份清单，会与卡片漂移）')
+        # 每个工具自身界面 SVG：卡片 data-ui 与 symbol 一一对应（单一真源 + 定义点校验）
+        uis = re.findall(r'data-ui="(#[a-z-]+)"', html)
+        syms = re.findall(r'<symbol id="(ui-[a-z-]+)"', html)
+        check(len(uis) == len(p.cards), f'卡片 data-ui {len(uis)} 个 != 卡片 {len(p.cards)} 张')
+        check(all(u.startswith('#ui-') for u in uis), f'data-ui 命名不规范：{uis}')
+        check(all(u[1:] in syms for u in uis), f'data-ui 指向的界面 symbol 缺失：{uis} / {syms}')
+        check('class="ui-shot"' in html, '首图缺工具界面 SVG 容器')
         check("closest('a')" in scr, '卡片点击未排除内部链接（点打开工具会被当成选中）')
         check(not re.search(r'共\s*\d+\s*个', idx.read_text(encoding='utf-8')),
               '门户出现旧的「共 N 个」数量声明（数量只允许 data-tools 一处）')
