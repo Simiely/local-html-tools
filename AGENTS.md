@@ -1,6 +1,6 @@
 # AGENTS.md · 项目规则
 
-> 📌 **文档基线**（`docs_baseline`）：2026-12-24（`57d3f99`）v1.4.1 移除首图冗余 caption
+> 📌 **文档基线**（`docs_baseline`）：2026-12-24（`fbfe32b`）v1.4.2 展示保真与边界命中
 > 更新文档或代码后，请更新此行（日期 + commit hash），并在 CHANGELOG 追加版本
 
 ## 技术栈
