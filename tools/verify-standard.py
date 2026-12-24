@@ -50,6 +50,30 @@ def verify(strict=False):
         else:
             skips.append(f"基线 {m.group(2)} 仅校验格式（深验用 --strict-baseline）")
 
+    # 门户一致性：每个工具都有 HTML，且 README 清单与卡片数一致（新增程序不漏索引）
+    from html.parser import HTMLParser
+    idx = ROOT/'index.html'
+    check(idx.exists(), 'index.html 门户缺失', errs)
+    if idx.exists():
+        class P(HTMLParser):
+            def __init__(self): super().__init__(); self.hrefs=[]; self.cards=0
+            def handle_starttag(self, tag, attrs):
+                d=dict(attrs)
+                if tag=='a' and 'tool' in (d.get('class') or '').split():
+                    self.cards+=1; self.hrefs.append(d.get('href'))
+        pr=P(); pr.feed(idx.read_text(encoding='utf-8'))
+        check(pr.cards>=1, '门户没有工具卡片（空清单不能静默通过）', errs)
+        for h in pr.hrefs:
+            check(bool(h) and (ROOT/h).is_file(), f'门户卡片链接目标不存在或不是文件：{h}', errs)
+        rows=[l for l in text('README.md').split('\n') if l.startswith('| ') and 'apps/' in l]
+        check(len(rows)==pr.cards,
+              f'README 程序清单 {len(rows)} 行 != 门户卡片 {pr.cards} 张', errs)
+        import re as _re
+        m=_re.search(r'共 (\d+) 个', idx.read_text(encoding='utf-8'))
+        check(m is not None and int(m.group(1))==pr.cards,
+              f'门户「共 N 个」声明与实际卡片数 {pr.cards} 不符', errs)
+        check((ROOT/'.nojekyll').exists(), '.nojekyll 缺失（Pages 会用 Jekyll 处理 _ 开头目录）', errs)
+
     wf = text('.github/workflows/repo-check.yml')
     check('tests/gate_release.py' in wf, 'CI 未接入仓自有门禁 gate_release.py', errs)
     check('fetch-depth: 0' in wf and '--changed-since' in wf,

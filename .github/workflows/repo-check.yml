@@ -9,6 +9,7 @@ on:
       - 'tools/**'
       - 'tests/**'
       - 'README.md'
+      - 'index.html'
       - 'AGENTS.md'
       - 'DEVELOPMENT.md'
       - 'CHANGELOG.md'

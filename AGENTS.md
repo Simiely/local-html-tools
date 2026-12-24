@@ -1,6 +1,6 @@
 # AGENTS.md · 项目规则
 
-> 📌 **文档基线**（`docs_baseline`）：2026-12-23（`30e8891`）完成四件套重写
+> 📌 **文档基线**（`docs_baseline`）：2026-12-24（`PENDING`）完成四件套重写
 > 更新文档或代码后，请更新此行（日期 + commit hash），并在 CHANGELOG 追加版本
 
 ## 技术栈

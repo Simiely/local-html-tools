@@ -2,8 +2,6 @@
 """一键发布门禁：构建链幂等 + 静态门禁 + 8 套回归 + 17 项矩阵 + A/B + 契约门禁 + 无退化复核。
 任一失败即非零退出；输出可直接作为发布证据台账。"""
 import subprocess, re, os, sys, json, time, pathlib
-if pathlib.Path('/opt/yb/runtimes/node/24/lib/node_modules').exists():
-    os.environ.setdefault('NODE_PATH','/opt/yb/runtimes/node/24/lib/node_modules')
 ENV=dict(os.environ)
 ROOT=str(pathlib.Path(__file__).resolve().parents[1])
 def run(name,cmd,expect):

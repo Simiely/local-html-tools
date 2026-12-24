@@ -12,6 +12,8 @@
 ```text
 local-html-tools/
 ├── README.md / AGENTS.md / DEVELOPMENT.md / CHANGELOG.md   人层四件套
+├── index.html              总引导页（Pages 入口，卡片跳转到各工具）
+├── .nojekyll               关闭 Jekyll 处理
 ├── apps/<name>/            程序：自包含 HTML + README（唯一交付面）
 ├── tests/                  门禁与回归脚本、baselines/、fixtures/
 ├── archive/reports/        历次验收与调研报告（不进扫描范围）
@@ -20,6 +22,8 @@ local-html-tools/
 ├── tools/repo-kit/         kit 托管（禁止手改）
 └── .github/workflows/      repo-check（文档三项 + 自有门禁）
 ```
+
+**发布链路**：GitHub Pages 从 `main` 的 `/`（root）发布，`index.html` 是入口；卡片用相对路径指向 `apps/<name>/`，因此站点子路径与本地 `file://` 打开行为一致。`.nojekyll` 防止 Jekyll 忽略下划线目录。
 
 **真源链路**：`schema/sources.json` 把 `apps/**` 的 HTML 登记为 `truth`，
 `co_change` 在同 PR 检查"程序改了但 README / DEVELOPMENT 没改"；CI 用 `fetch-depth: 0` 保证变更集非空。
@@ -31,7 +35,7 @@ local-html-tools/
 
 ### 问题：门禁脚本写了本机绝对路径，CI 必挂
 
-**TL;DR**：66 个脚本共 90 处 `/data/workspace`，与"不写本机绝对路径"冲突且无法迁移。
+**TL;DR**：66 个脚本共 90 处 `<工作区>`，与"不写本机绝对路径"冲突且无法迁移。
 
 - 问题：仓库换位置或进 CI runner 后，测试全部找不到夹具与产品文件
 - 根因：脚本按当时工作区硬编码路径，没有统一的根定位机制

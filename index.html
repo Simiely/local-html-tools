@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>local-html-tools · 本地单文件工具集</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%E2%9C%82%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>
+/* ===== @module tokens：与工具同款暖咖色，唯一定义点 ===== */
+:root{
+  --bg:#1a120d; --panel:#241b15; --card:#2c211a; --input:#1c130e;
+  --line:#8a6f58; --warmwhite:#fff6ea; --muted:#d3bfa9; --accent:#c98552;
+  --ok:#a8b878; --okbg:#2a2b1c; --stage:#120d0a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--warmwhite);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 28px 72px}
+
+/* ===== @module header ===== */
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+.head-in{max-width:960px;margin:0 auto;padding:22px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:30px;line-height:1}
+h1{font-size:21px;margin:0;letter-spacing:.3px}
+.badge{margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);white-space:nowrap}
+.intro{color:var(--muted);margin:22px 0 6px;font-size:15px}
+.intro strong{color:var(--warmwhite);font-weight:600}
+
+/* ===== @module grid ===== */
+.sec-title{display:flex;align-items:baseline;gap:12px;margin:34px 0 16px}
+.sec-title h2{font-size:17px;margin:0}
+.sec-title span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px}
+.tool{
+  display:flex;flex-direction:column;min-height:196px;padding:20px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  text-decoration:none;color:var(--warmwhite);transition:transform .15s,border-color .15s,box-shadow .15s;
+}
+.tool:hover,.tool:focus-visible{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 0 0 3px rgba(201,133,82,.28);outline:none}
+.tool .ico{font-size:34px;line-height:1}
+.tool h3{font-size:17px;margin:12px 0 6px}
+.tool p{margin:0;color:var(--muted);font-size:13.5px;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 12px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 7px}
+.open{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);font-weight:600}
+.tool:hover .open{color:var(--warmwhite)}
+
+/* ===== @module notes ===== */
+.note{margin-top:38px;padding:18px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.note h2{font-size:15px;margin:0 0 8px}
+.note p,.note li{color:var(--muted);font-size:13.5px;margin:4px 0}
+.note code{background:var(--input);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--warmwhite);font-size:12.5px}
+.note ul{margin:8px 0 0;padding-left:20px}
+footer{margin-top:30px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:600px){
+  .wrap{padding:0 18px 48px}.head-in{padding:18px}
+  .badge{margin-left:0}.grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <span class="logo" aria-hidden="true">✂️</span>
+    <h1>local-html-tools</h1>
+    <span class="badge">零依赖 · 零联网 · 本地运行</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <p class="intro">一些<strong>单个 HTML 文件就是一个完整工具</strong>的小程序。点开即用，不需要安装、不上传任何数据；也可以下载到本地，双击打开同样可用。</p>
+
+  <div class="sec-title">
+    <h2>工具列表</h2><span>共 1 个 · 点击卡片即可打开</span>
+  </div>
+
+  <!-- 新增工具：复制一个 <a class="tool"> 卡片，把 href 指向 apps/<name>/<文件>.html，
+       同时更新本页「共 N 个」、README.md 的程序清单表与 CHANGELOG.md。
+       verify-standard.py 会校验卡片链接与 README 清单是否一致。 -->
+  <div class="grid">
+    <a class="tool" href="apps/image-cropper/图片裁剪工具.html">
+      <span class="ico" aria-hidden="true">✂️</span>
+      <h3>图片裁剪工具</h3>
+      <p>裁剪、比例锁、格式转换与压缩；带局部放大镜与最长边/质量控制。Windows · macOS · 鸿蒙通用。</p>
+      <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
+      <span class="open">打开工具 →</span>
+    </a>
+  </div>
+
+  <section class="note">
+    <h2>怎么加新工具</h2>
+    <p>每个工具独占 <code>apps/&lt;name&gt;/</code> 下的一个自包含 HTML（内联 CSS/JS、零外链），并配一份 <code>README.md</code>。然后：</p>
+    <ul>
+      <li>在本页复制一张卡片，改 <code>href</code>、标题、描述，更新「共 N 个」</li>
+      <li>在 <code>README.md</code> 的程序清单表加一行</li>
+      <li>在 <code>schema/sources.json</code> 登记真源，在 <code>CHANGELOG.md</code> 加版本节</li>
+      <li>跑 <code>python tests/gate_release.py</code> 与 <code>python tools/verify-standard.py</code></li>
+    </ul>
+  </section>
+
+  <footer>机器只保结构、链接与真源；语义正确性靠人审 · 遵循 knowledge-base 单项目规范 v3.0.0</footer>
+</div>
+</body>
+</html>
