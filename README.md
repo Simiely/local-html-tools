@@ -2,7 +2,9 @@
 
 零依赖、零联网、`file://` 双击即用的单文件 HTML 工具集合。每个工具独占一个子目录，互不共享构建链。
 
-**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页，点击卡片即可打开工具；也可直接下载单个 HTML 本地双击使用。
+**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页（Hero + 卡片网格 + 分类锚点），点击卡片即可打开工具；也可直接下载单个 HTML 本地双击使用。
+
+门户只服务使用者：品牌图标是「容器 + 2×2 工具」的几何 mark（[favicon.svg](favicon.svg) 及全套图标），单个工具用自己的取景图标；维护说明不在门户上，见本文件与 DEVELOPMENT.md。
 
 ## 程序清单
 
@@ -10,7 +12,7 @@
 |---|---|---|
 | 图片裁剪工具 | [apps/image-cropper/](apps/image-cropper/README.md) | 裁剪 / 比例锁 / 格式转换 / 压缩 / 局部放大镜；Windows · macOS · 鸿蒙通用 |
 
-新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片（更新「共 N 个」）、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片链接与清单一致。
+新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片并更新 `data-tools`（唯一数量声明）、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片数 = `data-tools` = 本表行数，并校验 favicon 全套与 token 对比度。
 
 ## 快速开始
 

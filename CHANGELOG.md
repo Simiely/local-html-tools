@@ -2,6 +2,24 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.2.0 — 2026-12-24
+
+### Added
+
+- 按设计稿重构 `index.html`：Hero 五部件、唯一主 CTA、卡片网格与分类锚点、状态与三档断点；纯几何配图零位图
+- CANON Favicons 全套：`favicon.svg`（暗色适配）、`favicon.ico`(16/32)、`favicon-32x32.png`、`apple-touch-icon.png`(180 不透明)、`icon-192/512.png`、`manifest.webmanifest`
+- `verify-standard.py` 增加门户一致性、favicon 全套、token 对比度断言，正对照由 1 项扩到 5 项
+
+### Changed
+
+- 图标语义分层：品牌 mark（容器 + 2×2 工具）与卡片取景图标分开，退役 ✂️ emoji 字形
+- 主按钮改用 `--on-accent` 深色字（6.13:1）；数量声明收敛为 `data-tools` 一处
+- 「怎么加新工具」等维护说明移出用户门户，归属 README / DEVELOPMENT
+
+### Fixed
+
+- 移动端隐藏占位卡，单列下不再产生 600px 空白
+
 ## v1.1.0 — 2026-12-24
 
 ### Added

@@ -1,107 +1,170 @@
 #!/usr/bin/env python3
 """仓自有标准自检：把手写口径变成可机读断言（本地与 CI 同一份脚本）。
 
-用法：python tools/verify-standard.py [--self-test]
+用法：python tools/verify-standard.py [--self-test] [--strict-baseline]
 退出码：0 = PASS，1 = FAIL，2 = 用法错误。
 """
 import argparse, json, re, sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECKS = []
-
-def check(ok, msg, errs):
-    if not ok: errs.append(msg)
+FAVICON = ['favicon.svg', 'favicon-32x32.png', 'favicon.ico', 'apple-touch-icon.png',
+           'icon-192.png', 'icon-512.png', 'manifest.webmanifest']
 
 def text(rel):
     try: return (ROOT/rel).read_text(encoding='utf-8')
-    except OSError as e:
-        return ''
+    except OSError: return ''
 
 def j(rel):
     try: return json.loads((ROOT/rel).read_text(encoding='utf-8'))
     except (OSError, ValueError): return {}
 
+def lum(h):
+    c = [int(h[i:i+2], 16)/255 for i in (1,3,5)]
+    c = [x/12.92 if x <= 0.04045 else ((x+0.055)/1.055)**2.4 for x in c]
+    return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+
+def contrast(a, b):
+    x, y = sorted([lum(a), lum(b)], reverse=True)
+    return (x+0.05)/(y+0.05)
+
+class Portal(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.cards = []          # a.tool 的 href
+        self.slots = []          # div.tool.slot 的属性
+        self.data_tools = None
+        self.head_links = []
+        self.visible = []
+        self._in_head = False
+    def handle_starttag(self, tag, attrs):
+        d = dict(attrs)
+        cls = (d.get('class') or '').split()
+        if tag == 'head': self._in_head = True
+        if tag == 'a' and 'tool' in cls: self.cards.append(d.get('href'))
+        if tag == 'div' and 'tool' in cls and 'slot' in cls: self.slots.append(d)
+        if 'data-tools' in d: self.data_tools = d['data-tools']
+        if self._in_head and tag == 'link' and (d.get('rel') or '') in ('icon','apple-touch-icon','manifest'):
+            self.head_links.append(d)
+    def handle_endtag(self, tag):
+        if tag == 'head': self._in_head = False
+    def handle_data(self, data):
+        if not self._in_head and data.strip(): self.visible.append(data.strip())
+
 def verify(strict=False):
     errs, skips = [], []
+    def check(ok, msg):
+        if not ok: errs.append(msg)
+
     tax, lock = j('schema/taxonomy.json'), j('schema/kit.lock.json')
     spec_ok = bool(lock.get('spec_version')) and re.fullmatch(r'\d+\.\d+\.\d+', str(lock.get('spec_version'))) is not None
-    check(spec_ok, f"kit.lock.spec_version 非法：{lock.get('spec_version')}", errs)
+    check(spec_ok, f"kit.lock.spec_version 非法：{lock.get('spec_version')}")
     check(tax.get('version') == lock.get('version'),
-          f"KIT SKEW: taxonomy {tax.get('version')} / lock {lock.get('version')}", errs)
+          f"KIT SKEW: taxonomy {tax.get('version')} / lock {lock.get('version')}")
     check('AGENTS.md' not in (tax.get('generated_files') or []),
-          'AGENTS.md 仍在 generated_files（手写基线行会被生成器覆盖）', errs)
-    check((ROOT/'schema/sources.json').exists(), 'schema/sources.json 缺失（co_change 不生效）', errs)
+          'AGENTS.md 仍在 generated_files（手写基线行会被生成器覆盖）')
+    check((ROOT/'schema/sources.json').exists(), 'schema/sources.json 缺失（co_change 不生效）')
 
     agents = text('AGENTS.md')
     m = re.search(r'文档基线[^\n]*?(\d{4}-\d{2}-\d{2})[^\n]*?`([0-9a-f]{7,40})`', agents)
-    check(m is not None, 'AGENTS.md 基线行缺日期或合法 commit hash', errs)
+    check(m is not None, 'AGENTS.md 基线行缺日期或合法 commit hash')
     if m:
         date = m.group(1)
-        cl = text('CHANGELOG.md')
-        cm = re.search(r'^## v[\d.]+ — (\d{4}-\d{2}-\d{2})', cl, re.M)
+        cm = re.search(r'^## v[\d.]+ — (\d{4}-\d{2}-\d{2})', text('CHANGELOG.md'), re.M)
         check(cm is not None and cm.group(1) == date,
-              f'AGENTS 基线日期 {date} 与 CHANGELOG 最新版本 {cm.group(1) if cm else "缺失"} 不一致', errs)
-        check(len(agents.split('\n')) <= 150, 'AGENTS.md 超过 150 行门面阈值', errs)
+              f'AGENTS 基线日期 {date} 与 CHANGELOG 最新版本 {cm.group(1) if cm else "缺失"} 不一致')
+        check(len(agents.split('\n')) <= 150, 'AGENTS.md 超过 150 行门面阈值')
         if strict:
             import subprocess
             r = subprocess.run(['git','-c','safe.directory=*','-C',str(ROOT),'cat-file','-e',m.group(2)+'^{commit}'],capture_output=True)
-            check(r.returncode == 0, f"基线 commit {m.group(2)} 在本仓历史中不可达", errs)
+            check(r.returncode == 0, f"基线 commit {m.group(2)} 在本仓历史中不可达")
         else:
             skips.append(f"基线 {m.group(2)} 仅校验格式（深验用 --strict-baseline）")
 
-    # 门户一致性：每个工具都有 HTML，且 README 清单与卡片数一致（新增程序不漏索引）
-    from html.parser import HTMLParser
+    # ---- 门户：卡片 / 数量 / README 清单 / 占位卡 ----
     idx = ROOT/'index.html'
-    check(idx.exists(), 'index.html 门户缺失', errs)
+    check(idx.exists(), 'index.html 门户缺失')
     if idx.exists():
-        class P(HTMLParser):
-            def __init__(self): super().__init__(); self.hrefs=[]; self.cards=0
-            def handle_starttag(self, tag, attrs):
-                d=dict(attrs)
-                if tag=='a' and 'tool' in (d.get('class') or '').split():
-                    self.cards+=1; self.hrefs.append(d.get('href'))
-        pr=P(); pr.feed(idx.read_text(encoding='utf-8'))
-        check(pr.cards>=1, '门户没有工具卡片（空清单不能静默通过）', errs)
-        for h in pr.hrefs:
-            check(bool(h) and (ROOT/h).is_file(), f'门户卡片链接目标不存在或不是文件：{h}', errs)
-        rows=[l for l in text('README.md').split('\n') if l.startswith('| ') and 'apps/' in l]
-        check(len(rows)==pr.cards,
-              f'README 程序清单 {len(rows)} 行 != 门户卡片 {pr.cards} 张', errs)
-        import re as _re
-        m=_re.search(r'共 (\d+) 个', idx.read_text(encoding='utf-8'))
-        check(m is not None and int(m.group(1))==pr.cards,
-              f'门户「共 N 个」声明与实际卡片数 {pr.cards} 不符', errs)
-        check((ROOT/'.nojekyll').exists(), '.nojekyll 缺失（Pages 会用 Jekyll 处理 _ 开头目录）', errs)
+        p = Portal(); p.feed(idx.read_text(encoding='utf-8'))
+        check(len(p.cards) >= 1, '门户没有工具卡片（空清单不能静默通过）')
+        for h in p.cards:
+            check(bool(h) and (ROOT/h).is_file(), f'门户卡片链接目标不存在或不是文件：{h}')
+        rows = [l for l in text('README.md').split('\n') if l.startswith('| ') and 'apps/' in l]
+        check(len(rows) == len(p.cards), f'README 程序清单 {len(rows)} 行 != 门户卡片 {len(p.cards)} 张')
+        check(p.data_tools is not None and p.data_tools.isdigit() and int(p.data_tools) == len(p.cards),
+              f'门户 data-tools 声明与实际卡片数 {len(p.cards)} 不符')
+        check(not re.search(r'共\s*\d+\s*个', idx.read_text(encoding='utf-8')),
+              '门户出现旧的「共 N 个」数量声明（数量只允许 data-tools 一处）')
+        for s in p.slots:
+            check(s.get('aria-hidden') == 'true', '占位卡缺 aria-hidden（会被读屏当成工具）')
+        check('怎么加新工具' not in ' '.join(p.visible),
+              '开发者维护说明出现在用户门户（应放 README / DEVELOPMENT）')
+        check((ROOT/'.nojekyll').exists(), '.nojekyll 缺失（Pages 会用 Jekyll 处理 _ 开头目录）')
+
+        # ---- favicon 全套声明与产物 ----
+        for f in FAVICON:
+            check((ROOT/f).is_file(), f'favicon 产物缺失：{f}')
+        rels = {l.get('rel'): l.get('href') for l in p.head_links if l.get('rel') == 'icon'}
+        hrefs = [l.get('href') for l in p.head_links]
+        for want in ['favicon.svg','favicon-32x32.png','favicon.ico','apple-touch-icon.png','manifest.webmanifest']:
+            check(want in hrefs, f'index.html head 未显式声明 {want}')
+        mf = j('manifest.webmanifest')
+        check(bool(mf.get('theme_color')) and bool(mf.get('background_color')),
+              'manifest 缺 theme_color / background_color')
+        check(len(mf.get('icons') or []) == 2, 'manifest 图标集不是 192+512 两档')
+        check('prefers-color-scheme' in (ROOT/'favicon.svg').read_text(encoding='utf-8'),
+              'favicon.svg 未适配 prefers-color-scheme')
+
+        # ---- 语义 token 对比度（WCAG 2.2 AA 可机算部分）----
+        css = idx.read_text(encoding='utf-8')
+        toks = dict(re.findall(r'(--[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})', css))
+        pairs = [('--ink','--bg',4.5), ('--muted','--card',4.5),
+                 ('--accent','--bg',3.0), ('--line','--card',3.0), ('--on-accent','--accent',3.0)]
+        for a,b,th in pairs:
+            if a in toks and b in toks:
+                v = contrast(toks[a],toks[b])
+                check(v >= th, f'{a}/{b} 对比度 {v:.2f}:1 < {th}:1（token 回归）')
 
     wf = text('.github/workflows/repo-check.yml')
-    check('tests/gate_release.py' in wf, 'CI 未接入仓自有门禁 gate_release.py', errs)
+    check('tests/gate_release.py' in wf, 'CI 未接入仓自有门禁 gate_release.py')
     check('fetch-depth: 0' in wf and '--changed-since' in wf,
-          'A 档 CI 缺 fetch-depth: 0 或 --changed-since（co_change 会静默失效）', errs)
-    check('generate.py --root . --check' in wf, 'CI 缺 GENERATE CHECK', errs)
-    check('update-repo-kit.ps1 -Check' in wf, 'CI 缺 KIT LOCK 检查', errs)
+          'A 档 CI 缺 fetch-depth: 0 或 --changed-since（co_change 会静默失效）')
+    check('generate.py --root . --check' in wf, 'CI 缺 GENERATE CHECK')
+    check('update-repo-kit.ps1 -Check' in wf, 'CI 缺 KIT LOCK 检查')
     check('DEVELOPMENT.md' in wf and 'CHANGELOG.md' in wf,
-          "CI 的 PR paths 未覆盖 DEVELOPMENT.md / CHANGELOG.md", errs)
+          "CI 的 PR paths 未覆盖 DEVELOPMENT.md / CHANGELOG.md")
     return errs, skips
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--self-test', action='store_true', help='正对照：确认断言真的会红')
+    ap.add_argument('--self-test', action='store_true', help='正对照：逐项破坏并确认断言真的会红')
     ap.add_argument('--strict-baseline', action='store_true')
     a = ap.parse_args()
     if a.self_test:
-        # 正对照：把基线行改坏（内存副本），确认 verify 会报错
-        orig = (ROOT/'AGENTS.md').read_text(encoding='utf-8')
-        # 正对照：把基线行整行替换为无日期/无 hash 的坏行，再恢复
-        broken = re.sub(r'> 📌 \*\*文档基线\*\*[^\n]*', '> 📌 **文档基线**：未完成', orig, count=1)
-        try:
-            (ROOT/'AGENTS.md').write_text(broken, encoding='utf-8')
-            errs, _ = verify()
-            hit = any('基线行' in e for e in errs)
-        finally:
-            (ROOT/'AGENTS.md').write_text(orig, encoding='utf-8')
-        print('SELF TEST: ' + ('PASS（正对照确实变红）' if hit else 'FAIL（断言从未红过）'))
-        return 0 if hit else 1
+        cases = [
+            ('AGENTS.md', r'> 📌 \*\*文档基线\*\*[^\n]*', '> 📌 **文档基线**：未完成', '基线行', True),
+            ('index.html', 'data-tools="1"', 'data-tools="9"', 'data-tools', False),
+            ('index.html', '<link rel="icon" type="image/svg+xml" href="favicon.svg">', '', 'favicon.svg', False),
+            ('index.html', '--on-accent:#1a120d', '--on-accent:#fff6ea', '对比度', False),
+            ('index.html', '<span class="chip is-on">全部</span>',
+             '<span class="chip is-on">全部</span><p>怎么加新工具</p>', '开发者维护说明', False),
+        ]
+        ok = True
+        for rel, pat, rep, kw, is_regex in cases:
+            p = ROOT/rel; orig = p.read_text(encoding='utf-8')
+            # 非正规定正对照一律字面匹配，避免 pat 里的 + / . 被当成量词假通过
+            broken, n = re.subn(pat if is_regex else re.escape(pat), lambda m: rep, orig, count=1)
+            try:
+                p.write_text(broken, encoding='utf-8')
+                errs, _ = verify()
+                hit = n > 0 and any(kw in e for e in errs)
+            finally:
+                p.write_text(orig, encoding='utf-8')
+            print(f'  {"PASS" if hit else "FAIL"}  正对照 [{kw}] → {"已变红" if hit else "断言从未红过"}')
+            ok &= hit
+        print('SELF TEST: ' + (f'PASS（{len(cases)} 项正对照全部变红）' if ok else 'FAIL'))
+        return 0 if ok else 1
     errs, skips = verify(a.strict_baseline)
     for s in skips: print('SKIP:', s)
     if errs:

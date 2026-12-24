@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<style>
+  .frame{fill:none;stroke:#2c211a;stroke-width:3}
+  .cell{fill:#8a6f58}
+  @media (prefers-color-scheme: dark){ .frame{stroke:#fff6ea} .cell{fill:#d3bfa9} }
+</style>
+<rect class="frame" x="3" y="3" width="58" height="58" rx="14"/>
+<rect class="cell" x="16" y="16" width="14" height="14" rx="3"/>
+<rect class="cell" x="34" y="16" width="14" height="14" rx="3"/>
+<rect class="cell" x="16" y="34" width="14" height="14" rx="3"/>
+<rect x="34" y="34" width="14" height="14" rx="3" fill="#c98552"/>
+</svg>

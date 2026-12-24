@@ -13,6 +13,7 @@
 local-html-tools/
 ├── README.md / AGENTS.md / DEVELOPMENT.md / CHANGELOG.md   人层四件套
 ├── index.html              总引导页（Pages 入口，卡片跳转到各工具）
+├── favicon.* / icon-*.png / manifest.webmanifest   CANON 全套图标
 ├── .nojekyll               关闭 Jekyll 处理
 ├── apps/<name>/            程序：自包含 HTML + README（唯一交付面）
 ├── tests/                  门禁与回归脚本、baselines/、fixtures/
@@ -23,7 +24,7 @@ local-html-tools/
 └── .github/workflows/      repo-check（文档三项 + 自有门禁）
 ```
 
-**发布链路**：GitHub Pages 从 `main` 的 `/`（root）发布，`index.html` 是入口；卡片用相对路径指向 `apps/<name>/`，因此站点子路径与本地 `file://` 打开行为一致。`.nojekyll` 防止 Jekyll 忽略下划线目录。
+**发布链路**：GitHub Pages 从 `main` 的 `/`（root）发布，`index.html` 是入口；卡片用相对路径指向 `apps/<name>/`，因此站点子路径与本地 `file://` 打开行为一致。`.nojekyll` 防止 Jekyll 忽略下划线目录。图标按 CANON Favicons 全套交付（SVG 含 `prefers-color-scheme`、ico 16/32、apple-touch 180 不透明、manifest 192/512）；品牌 mark 表示「工具集合」，卡片图标表示「单个工具」，两层不混用。
 
 **真源链路**：`schema/sources.json` 把 `apps/**` 的 HTML 登记为 `truth`，
 `co_change` 在同 PR 检查"程序改了但 README / DEVELOPMENT 没改"；CI 用 `fetch-depth: 0` 保证变更集非空。
@@ -65,3 +66,4 @@ local-html-tools/
 2. 跑 `python tests/gate_release.py`，失败修到 17/17
 3. 跑三项文档检查；CI 自动复验
 4. CHANGELOG 追加版本节 → AGENTS 基线行更新（日期 + 新 commit hash）→ 推送
+5. 门户改动另跑 `python tools/verify-standard.py --self-test`（5 项正对照）确认断言没退化
