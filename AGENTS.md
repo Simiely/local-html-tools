@@ -1,6 +1,6 @@
 # AGENTS.md · 项目规则
 
-> 📌 **文档基线**（`docs_baseline`）：2026-12-24（`653c5af`）v1.2.1 站点标题统一
+> 📌 **文档基线**（`docs_baseline`）：2026-12-24（`d8ab3b1`）v1.3.0 Lottie 播放器入库与门户工具切换横幅
 > 更新文档或代码后，请更新此行（日期 + commit hash），并在 CHANGELOG 追加版本
 
 ## 技术栈
