@@ -96,13 +96,21 @@ def verify(strict=False):
         check(len(rows) == len(p.cards), f'README 程序清单 {len(rows)} 行 != 门户卡片 {len(p.cards)} 张')
         check(p.data_tools is not None and p.data_tools.isdigit() and int(p.data_tools) == len(p.cards),
               f'门户 data-tools 声明与实际卡片数 {len(p.cards)} 不符')
-        # 顶部横幅是工具切换入口：以后加工具漏了横幅项，这里直接红
-        check(len(p.switches) == len(p.cards),
-              f'顶部横幅切换项 {len(p.switches)} 个 != 卡片 {len(p.cards)} 张')
-        check(set(p.switches) == set(p.cards),
-              f'顶部横幅链接与卡片链接不一致：横幅 {sorted(p.switches)} / 卡片 {sorted(p.cards)}')
-        for h in p.switches:
-            check(bool(h) and (ROOT/h).is_file(), f'顶部横幅链接目标不存在：{h}')
+        # 顶部横幅是切换器：左右按钮 + 当前项；卡片网格是唯一真源（不维护第二份清单）
+        html = idx.read_text(encoding='utf-8')
+        for ident in ['id="swPrev"', 'id="swNext"', 'id="swOpen"', 'id="swCount"', 'id="swIcon"']:
+            check(ident in html, f'顶部切换器缺 {ident}')
+        check(html.count('<button class="sw-btn"') == 2, '顶部切换器左右按钮不是恰好 2 个')
+        check("querySelectorAll('a.tool')" in html,
+              '切换器未从卡片网格单一真源生成（新增卡片会漏进切换器）')
+        check('.tool.is-active' in html, '缺卡片高亮态样式')
+        scr = html.split('<script>')[-1].split('</script>')[0] if '<script>' in html else ''
+        check('apps/' not in scr, '切换脚本里出现硬编码工具路径（第二份清单，会与卡片漂移）')
+        check(bool(re.search(r'id="swOpen"[^>]*href="([^"]+)"', html)),
+              '切换器当前打开链接不可读')
+        m = re.search(r'id="swOpen"[^>]*href="([^"]+)"', html)
+        if m:
+            check(m.group(1) in p.cards, f'切换器默认打开链接 {m.group(1)} 不在卡片集合内')
         check(not re.search(r'共\s*\d+\s*个', idx.read_text(encoding='utf-8')),
               '门户出现旧的「共 N 个」数量声明（数量只允许 data-tools 一处）')
         for s in p.slots:
@@ -158,8 +166,7 @@ def main():
             ('index.html', '--on-accent:#1a120d', '--on-accent:#fff6ea', '对比度', False),
             ('index.html', '<span class="chip is-on">全部</span>',
              '<span class="chip is-on">全部</span><p>怎么加新工具</p>', '开发者维护说明', False),
-            ('index.html', '<a class="sw" href="apps/lottie-player/Lottie播放器.html">',
-             '', '横幅', False),
+            ('index.html', "querySelectorAll('a.tool')", "querySelectorAll('.nothing')", '切换器', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:
