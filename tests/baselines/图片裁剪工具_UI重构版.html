@@ -221,7 +221,7 @@
       <div class="row"><label for="compress">压缩 <span id="pVal">0</span>%</label>
         <input id="compress" type="range" min="0" max="90" step="5" value="0">
       </div>
-      <span class="qhint" id="qHint">按原图质量输出</span>
+      <span class="qhint" id="qHint">PNG 重新编码为 RGBA（无损但体积可能变大），体积请用最长边控制</span>
       <button id="export" class="btn primary exportbtn">导出并下载</button>
       <div class="estbar"><span id="estimate">预估导出 —</span></div>
     </section>
@@ -467,6 +467,92 @@ const Format = {
 };
 
 /* =====================================================================
+   @module OutputContract —— 输出意图唯一判定面（纯逻辑，零 DOM）
+   不变量：任何导出/预估/新增入口，必须先声明「字节透传 or 重编码」及重编码代价，
+   且只经 deliver 单一出口落地；新增入口不写第二套规则。
+   ===================================================================== */
+const OutputContract = {
+  COSTS:{
+    RE_ENCODE:'重新编码，不是原文件字节',
+    GENERATION:'有损格式再编码存在世代损失',
+    METADATA:'EXIF / ICC / DPI 等元数据不保留',
+    PNG_RGBA:'PNG 固定以 RGBA 写出，索引调色板等原编码结构不保留',
+    JPEG_WHITE:'透明区域以白底合成',
+    ANIM:'动图仅导出当前帧',
+    FALLBACK:'目标格式与原格式不同或不可写，已回落',
+    QUALITY:'编码质量由原图体积估算，不是原文件质量档位',
+    DOWNSAMPLE:'预览已按画布安全上限降采样'
+  },
+  resolve(s){
+    const clean = s.full && s.edge===0 && Number(s.compress)===0 && s.want===s.fileType
+      && s.canType && !s.rotated && !s.animated && !s.downsampled;
+    if(clean) return {mode:'pass-through',costs:[]};
+    const c=['RE_ENCODE','METADATA'];
+    if(s.lossy){ c.push('GENERATION','QUALITY'); }
+    if(s.want==='image/png') c.push('PNG_RGBA');
+    if(s.want==='image/jpeg') c.push('JPEG_WHITE');
+    if(s.animated) c.push('ANIM');
+    if(s.want!==s.fileType || !s.canType) c.push('FALLBACK');
+    if(s.downsampled) c.push('DOWNSAMPLE');
+    return {mode:'re-encode',costs:c};
+  },
+  snapshot(){
+    const r=st.rect, want=resolveFormat();
+    return {full:r.x===0&&r.y===0&&r.w===st.nw&&r.h===st.nh,
+      edge:Number(maxEdge.value)||0, compress:Number(compress.value)||0,
+      want, fileType:st.fileType, canType:!!can[st.fileType],
+      rotated:!!st.rotated, animated:/gif|apng/.test(st.fileType),
+      downsampled:!!(st.natW && (st.nw*st.nh < st.natW*st.natH)),
+      lossy:want==='image/jpeg'||want==='image/webp'};
+  },
+  text(it){
+    return it.mode==='pass-through' ? '原样透传 · 未重新编码（原字节、原质量档位、元数据全部保留）'
+      : '重新编码 · '+it.costs.map(k=>this.COSTS[k]).join(' / ');
+  },
+  record(it){ window.__declared=(window.__declared||0)+1; window.__lastIntent=it; },
+  async deliver(it,e){
+    if(it.mode==='pass-through'){
+      const du=URL.createObjectURL(st.file), a=document.createElement('a');
+      a.href=du; a.download='crop-'+Date.now()+'.'+(EXT[st.fileType]||'png');
+      document.body.appendChild(a); a.click(); a.remove();
+      own(e,'urls',du); own(e,'timers',setTimeout(()=>revoke(du),1000));
+      if(resultImg.dataset.url) revoke(resultImg.dataset.url);
+      const pu=own(e,'urls',URL.createObjectURL(st.file));
+      const pk=140/Math.max(st.nw,st.nh);
+      resultImg.style.width=Math.max(1,Math.round(st.nw*pk))+'px';
+      resultImg.style.height=Math.max(1,Math.round(st.nh*pk))+'px';
+      resultImg.dataset.url=pu; resultImg.src=pu; result.hidden=false;
+      resultMeta.innerHTML='<b>原样透传 · '+fmtSize(st.file.size)+' · 未重新编码</b><br>'+this.text(it);
+      return;
+    }
+    const want=resolveFormat(), o=buildOutput(want);
+    const blob=await encode(o.canvas,want,o.q);
+    if(!isCurrent(e)) return;
+    if(!blob){ note('导出失败：画布无法编码，可能超出设备画布上限，请调小最长边。'); return; }
+    const real=blob.type, ext=EXT[real]||'png';
+    const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const msgs=[];
+    msgs.push('<b>输出 '+o.ow+'×'+o.oh+' · '+esc(HTML[real]||real)+' · '+fmtSize(blob.size)+'</b>（原 '+fmtSize(st.file.size)+'）');
+    if(real!==want) msgs.push('本浏览器无法写出 '+esc(HTML[want]||want)+'，已实际导出为 '+ext.toUpperCase());
+    if(fmt.value==='keep' && !can[st.fileType] && st.fileType) msgs.push('原格式 '+esc(st.fileType)+' 无法写出，已回落为 '+ext.toUpperCase());
+    if(/gif|apng/.test(st.fileType)) msgs.push('动图仅导出当前帧，动画不保留');
+    msgs.push('<span id="costLine">'+this.text(it)+'</span>');
+    resultMeta.innerHTML=msgs.join('<br>');
+    if(resultImg.dataset.url) revoke(resultImg.dataset.url);
+    const pu=own(e,'urls',URL.createObjectURL(blob));
+    const pk=140/Math.max(o.ow,o.oh);
+    resultImg.style.width=Math.max(1,Math.round(o.ow*pk))+'px';
+    resultImg.style.height=Math.max(1,Math.round(o.oh*pk))+'px';
+    resultImg.dataset.url=pu; resultImg.src=pu; result.hidden=false;
+    const du=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=du; a.download='crop-'+Date.now()+'.'+ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    own(e,'urls',du); own(e,'timers',setTimeout(()=>revoke(du),1000));
+  }
+};
+window.__exportVia = function(){ const it=OutputContract.resolve(OutputContract.snapshot()); OutputContract.record(it); return it; };
+
+/* =====================================================================
    @module State —— 唯一持久状态 + 唯一提交门禁 + 世代作用域
    写入不变量：st 只能通过 commit(e,patch) 修改；commit 外无任何 st.*=。
    ===================================================================== */
@@ -622,7 +708,7 @@ async function loadFile(file){
   try{ c.getContext('2d').drawImage(srcElem,0,0,c.width,c.height); }
   catch(err){ note('图片无法绘制到画布（格式或显存限制）。'); return; }
   if(isBitmap && srcElem.close) srcElem.close();
-  if(!commit(e,{file,fileType,src:c,nw:c.width,nh:c.height,
+  if(!commit(e,{file,fileType,src:c,nw:c.width,nh:c.height,natW:w,natH:h,rotated:0,
                 baseQ:Format.estimateBaseQuality(file.size,w,h),previewUrl:null,loadUrl:null})) return;
 
   if(isBitmap) setPreviewFromCanvas(e);
@@ -805,7 +891,7 @@ function rotate(dir){
   if(dir>0){ x.translate(c.width,0); x.rotate(Math.PI/2); }
   else { x.translate(0,c.height); x.rotate(-Math.PI/2); }
   x.drawImage(s,0,0);
-  if(!commit(e,{src:c,nw:c.width,nh:c.height,
+  if(!commit(e,{src:c,nw:c.width,nh:c.height,rotated:1,
                 rect:clampRect(Geometry.mapRotation(r,dir,ow,oh)),ratio:0})) return;
   $('#ratio').value='0';
   setPreviewFromCanvas(e); applyZoom(); scheduleEstimate();
@@ -824,8 +910,8 @@ function syncQuality(){
   const dis=!lossy;
   if(compress.disabled!==dis) compress.disabled=dis;   // 控件可用性立即生效（仅值变化时写）
   qModel={p:String(compress.value),
-    hint:lossy ? '按原图估算 q≈'+Math.round(st.baseQ*100)+' · 当前 q≈'+Math.round(resolveQuality()*100)
-               : 'PNG 无损，体积请用最长边控制'};
+    hint:lossy ? '重新编码 · 估算 q≈'+Math.round(st.baseQ*100)+'（非原文件质量档位） · 当前 q≈'+Math.round(resolveQuality()*100)
+               : 'PNG 重新编码为 RGBA（无损但体积可能变大），体积请用最长边控制'};
   qualityDirty=true;
   /* 文本提示用微任务收敛：同一 task 内高频 input 只写一次，且 CDP 往返前必已刷新；
      几何/放大镜仍走 rAF 合帧，两类工作分开 */
@@ -887,6 +973,8 @@ async function runEstimate(){
     await new Promise(r=>requestIdleCallback(r,{timeout:1000}));
     if(seq!==estSeq || !isCurrent(e)) return;
   }
+  const it=OutputContract.resolve(OutputContract.snapshot());
+  if(it.mode==='pass-through'){ showEstimate('原样透传 ≈ <b>'+fmtSize(st.file.size)+'</b>（未重新编码）'); return; }
   const want=resolveFormat(), o=buildOutput(want);
   const blob=await encode(o.canvas,want,o.q);
   if(seq!==estSeq || !isCurrent(e)) return;
@@ -904,34 +992,9 @@ $('#export').addEventListener('click',async()=>{
   try{
     await Contract.yieldMain();          // 让出主线程，把 >50ms 同步编码移出交互响应链路
     if(!isCurrent(e)) return;
-    const want=resolveFormat(), o=buildOutput(want);
-    const blob=await encode(o.canvas,want,o.q);
-    if(!isCurrent(e)) return;
-    if(!blob){ note('导出失败：画布无法编码，可能超出设备画布上限，请调小最长边。'); return; }
-
-    const real=blob.type, ext=EXT[real]||'png';
-    const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    const msgs=[];
-    msgs.push('<b>输出 '+o.ow+'×'+o.oh+' · '+esc(HTML[real]||real)+' · '+fmtSize(blob.size)+'</b>（原 '+fmtSize(st.file.size)+'）');
-    if(real!==want) msgs.push('本浏览器无法写出 '+esc(HTML[want]||want)+'，已实际导出为 '+ext.toUpperCase());
-    if(fmt.value==='keep' && !can[st.fileType] && st.fileType)
-      msgs.push('原格式 '+esc(st.fileType)+' 无法写出，已回落为 '+ext.toUpperCase());
-    if(/gif|apng/.test(st.fileType)) msgs.push('动图仅导出当前帧，动画不保留');
-    resultMeta.innerHTML=msgs.join('<br>');
-
-    if(resultImg.dataset.url) revoke(resultImg.dataset.url);
-    const pu=own(e,'urls',URL.createObjectURL(blob));
-    const pk=140/Math.max(o.ow,o.oh);
-    resultImg.style.width=Math.max(1,Math.round(o.ow*pk))+'px';
-    resultImg.style.height=Math.max(1,Math.round(o.oh*pk))+'px';
-    resultImg.dataset.url=pu; resultImg.src=pu; result.hidden=false;
-
-    const du=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=du; a.download='crop-'+Date.now()+'.'+ext;
-    document.body.appendChild(a); a.click(); a.remove();
-    own(e,'urls',du);                    // 下载 URL 也进账本：换图/pagehide 统一收走
-    own(e,'timers',setTimeout(()=>revoke(du),1000));
+    const it=OutputContract.resolve(OutputContract.snapshot());
+    OutputContract.record(it);
+    await OutputContract.deliver(it,e);   // 单一出口：透传与重编码都在此落地
   } finally { btn.disabled=false; scheduleEstimate(); }
 });
 

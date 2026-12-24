@@ -114,6 +114,16 @@ def verify(strict=False):
               '轮播真源失效：首图未从卡片网格单一真源生成')
         check('.tool.is-active' in html, '缺卡片高亮态样式')
         scr = html.split('<script>')[-1].split('</script>')[0] if '<script>' in html else ''
+        # 输出意图契约：产品必须具备唯一判定面 + 单一出口 + 新增入口接线点
+        crop = (ROOT/'apps/image-cropper/图片裁剪工具.html').read_text(encoding='utf-8')
+        check('const OutputContract =' in crop, '输出意图契约唯一判定面缺失')
+        check('OutputContract.deliver(it,e)' in crop, '输出意图单一出口缺失')
+        check("if(clean) return {mode:'pass-through',costs:[]};" in crop,
+              '透传判定条件缺失（严格字节等价不成立）')
+        check('window.__exportVia =' in crop, '新增入口接线点缺失')
+        check('元数据全部保留' in crop, '透传的元数据/隐私属性未显式声明')
+        check('非原文件质量档位' in crop and '按原图质量输出' not in crop,
+              '质量文案仍冒充原文件质量档位')
         check('apps/' not in scr, '切换脚本里出现硬编码工具路径（第二份清单，会与卡片漂移）')
         # 每个工具自身界面 SVG：卡片 data-ui 与 symbol 一一对应（单一真源 + 定义点校验）
         uis = re.findall(r'data-ui="(#[a-z-]+)"', html)
@@ -179,6 +189,7 @@ def main():
             ('index.html', '<span class="chip is-on">全部</span>',
              '<span class="chip is-on">全部</span><p>怎么加新工具</p>', '开发者维护说明', False),
             ('index.html', ".grid .tool[data-href]", ".grid .nothing", '轮播真源', False),
+            ('apps/image-cropper/图片裁剪工具.html', 'const OutputContract =', 'const NoContract =', '输出意图契约', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:

@@ -2,6 +2,27 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.4.0 — 2026-12-24
+
+### Fixed
+
+- 图片裁剪工具「原图尺寸导出体积暴涨」：JPEG q40 1.31×、PNG 调色板 3.91×、WebP 1.58× → 全部 1.00×（原字节透传）
+- 消除误导文案：「按原图质量输出」改为「重新编码 · 估算 q≈N（非原文件质量档位）」；PNG 提示改为「重新编码为 RGBA（无损但体积可能变大）」
+
+### Changed
+
+- 新增 `OutputContract` 输出意图唯一判定面：仅当全图 / 不缩 / 不压 / 同格式可写 / 未旋转 / 非动图 / 未降采样 8 项全真时走 `pass-through` 下载原 `File` 字节；其余统一走 `re-encode` 并返回结构化代价清单
+- 导出、预估与结果卡共用同一个 intent 与单一出口 `deliver(it,e)`；代价（世代损失 / 元数据 / PNG RGBA / 白底 / 动图首帧 / 格式回落 / 质量估算 / 降采样）由 intent 派生，不再散落手写
+- 透传显式声明「原字节、原质量档位、元数据全部保留」，把元数据/隐私属性变成可见选择
+- 构建唯一定义点 `tests/full_score_script.js` 与 `tests/ui_shell.html` 同步；重跑 `build_ui_refactor.py` 输出与产品一致
+
+### Added
+
+- `tests/test_output_contract.cjs`：A/B/C 三版对照 56/56（含 4 类原图 × 3 版体积台账、新增入口 1/3/5/10 考验、5 变异动态生成并全杀）
+- `tests/output_contract_pure.cjs`：判定面纯逻辑枚举 9823 断言 0 失败；`gate_release.py` 扩到 19 步
+- `verify-standard.py` 增加输出意图契约守护断言，正对照扩到 7 项全红
+- 4 个契约夹具与 2 个历史对照原型入库（`.gitignore` 白名单同步）
+
 ## v1.3.3 — 2026-12-24
 
 ### Changed

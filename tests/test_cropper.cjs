@@ -234,7 +234,7 @@ async function run(){
 
     await page.selectOption('#fmt','image/png');
     assert.equal(await page.locator('#compress').isDisabled(),true);
-    assert((await page.locator('#qHint').innerText()).includes('PNG 无损'));
+    assert((await page.locator('#qHint').innerText()).includes('重新编码为 RGBA'));
     await page.selectOption('#fmt','image/jpeg');
     assert.equal(await page.locator('#compress').isDisabled(),false);
     ok('压缩控制仅对有损格式启用', 'encoders='+encoders.join(','));
@@ -243,7 +243,7 @@ async function run(){
     await page.selectOption('#fmt','keep');
     assert.equal(await page.locator('#compress').inputValue(),'0');
     const hint=await page.locator('#qHint').innerText();
-    assert(hint.includes('按原图估算'),hint);
+    assert(hint.includes('估算 q≈'),hint);
     ok('默认按原图质量输出（压缩 0%）',hint);
 
     // 预估导出体积：与实际导出的误差应在 2% 内（同参数单次真实编码）

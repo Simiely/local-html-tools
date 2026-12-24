@@ -44,6 +44,12 @@ a=re.search(r'断言数: (\d+) \| 失败: (\d+)',pl)
 ok=bool(a and int(a.group(2))==0)
 print(('PASS  ' if ok else 'FAIL  ')+'K9 纯逻辑断言（Node 无 jsdom）  | '+(a.group(0) if a else pl.strip()[-120:]))
 R.append({'name':'K9 纯逻辑','ok':ok,'match':a.group(0) if a else ''})
+# 11 输出意图契约：A/B/C + 新增入口考验 + 5 变异杀伤
+R.append(run('K11 输出意图契约 A/B/C','node tests/test_output_contract.cjs',
+             r'==== 输出意图契约 A/B/C : (\d+/\d+) PASS ===='))
+# 12 意图判定面纯逻辑枚举
+R.append(run('K12 意图判定面纯逻辑枚举','node tests/output_contract_pure.cjs',
+             r'断言数: (\d+) \| 失败: 0'))
 rd=subprocess.run('node tests/_container_render.cjs',shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True).stdout
 last=[l for l in rd.strip().split('\n') if l.strip()][-1]
 ok='layout 读 3 次' in rd and 'DOM 写 0.005 次' in rd

@@ -32,6 +32,10 @@ tests/fixtures/*
 !tests/fixtures/tiny.png
 !tests/fixtures/sample.webp
 !tests/fixtures/size_candidates.json
+!tests/fixtures/intent_q40.jpg
+!tests/fixtures/intent_pal.png
+!tests/fixtures/intent_photo.png
+!tests/fixtures/intent_q40.webp
 __pycache__/
 *.pyc
 node_modules/
