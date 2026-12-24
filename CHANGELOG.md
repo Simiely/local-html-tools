@@ -2,6 +2,18 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.3.0 — 2026-12-24
+
+### Added
+
+- 第二个工具 `apps/lottie-player/Lottie播放器.html`：单文件 Lottie 播放器，内联 lottie-web 5.12.2，拖 JSON 即播、逐帧控制、自定义背景色与三通道吸色；内核带会话世代 + 唯一提交门禁，UI 色值全收敛到 token
+- 门户顶部工具切换横幅 `.switcher`：原生链接直达任一工具，无 JS；新增 `#i-play` 图标与 `--accent-soft` token
+- `verify-standard.py` 增加「横幅切换项 = 卡片集合」断言与第 6 项正对照
+
+### Changed
+
+- `data-tools` 1→2、README 清单加行、`schema/sources.json` 登记新真源并把 `index.html` 纳入两条 `co_change_docs`
+
 ## v1.2.1 — 2026-12-24
 
 ### Changed

@@ -9,10 +9,27 @@
       "docs": [],
       "co_change": true,
       "co_change_docs": [
+        "index.html",
         "README.md",
         "DEVELOPMENT.md",
         "CHANGELOG.md",
         "apps/image-cropper/README.md"
+      ]
+    },
+    {
+      "truth": "apps/lottie-player/Lottie播放器.html",
+      "patterns": [
+        "id=\"([a-zA-Z][a-zA-Z0-9_-]*)\""
+      ],
+      "token_pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$",
+      "docs": [],
+      "co_change": true,
+      "co_change_docs": [
+        "index.html",
+        "README.md",
+        "DEVELOPMENT.md",
+        "CHANGELOG.md",
+        "apps/lottie-player/README.md"
       ]
     }
   ],

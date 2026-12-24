@@ -18,6 +18,7 @@
   --bg:#1a120d; --panel:#241b15; --card:#2c211a; --input:#1c130e; --stage:#120d0a;
   --line:#8a6f58; --ink:#fff6ea; --muted:#d3bfa9; --dim:#6d5946;
   --accent:#c98552; --on-accent:#1a120d;   /* 主按钮必须用深色字：ink/accent 仅 2.82:1 */
+  --accent-soft:#3a2a1e;
   --ok:#a8b878;
   --r-card:10px; --r-btn:8px; --r-icon:8px; --r-pill:999px;
   --gap:24px; --content:1280px;
@@ -38,6 +39,17 @@ header{border-bottom:1px solid var(--line);background:var(--panel)}
 .badge{margin-left:auto;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 12px;font-size:12px;color:var(--muted);white-space:nowrap}
 .head-link{font-size:14px;color:var(--muted);text-decoration:none;min-height:24px;display:inline-flex;align-items:center}
 .head-link:hover{color:var(--ink);text-decoration:underline}
+
+/* ===== @module switcher —— 顶部横幅即工具切换：原生链接，无 JS ===== */
+.switcher{border-top:1px solid var(--line);background:var(--bg)}
+.sw-in{max-width:var(--content);margin:0 auto;padding:12px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sw-label{font-size:13px;color:var(--muted);letter-spacing:1px;white-space:nowrap}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);
+    border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:14px;text-decoration:none;white-space:nowrap}
+.sw svg{width:20px;height:20px;color:var(--accent)}
+.sw:hover{border-color:var(--accent);background:var(--accent-soft)}
+.sw:focus-visible{outline-offset:3px}
+.sw-hint{font-size:13px;color:var(--dim);margin-left:auto;white-space:nowrap}
 
 /* ===== @module hero —— 五部件：眉标/主标题/副标题/唯一 CTA/配图 ===== */
 main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
@@ -112,6 +124,7 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
 @media (max-width:599px){
   header .badge{display:none}
   .head-in{padding:16px 18px;gap:12px}
+  .sw-in{padding:12px 18px;gap:8px}.sw{padding:0 12px;font-size:13px}.sw-hint{display:none}
   .head-in h1{font-size:15px;letter-spacing:0}
   .head-link{white-space:nowrap}
   main{padding:0 18px 48px}
@@ -153,6 +166,12 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
       <rect x="17" y="17" width="14" height="14" rx="2" stroke="var(--accent)"/>
     </g>
   </symbol>
+  <symbol id="i-play" viewBox="0 0 48 48">
+    <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="9" width="36" height="30" rx="4"/>
+      <path d="M20 18 L31 24 L20 30 Z" fill="var(--accent)" stroke="var(--accent)"/>
+    </g>
+  </symbol>
   <symbol id="i-arrow" viewBox="0 0 60 20">
     <g fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 10 H50"/><path d="M42 2 L50 10 L42 18"/>
@@ -167,6 +186,14 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <span class="badge">零依赖 · 零联网 · 本地运行</span>
     <a class="head-link" href="https://github.com/Simiely/local-html-tools">仓库 ↗</a>
   </div>
+  <nav class="switcher" aria-label="工具切换">
+    <div class="sw-in">
+      <span class="sw-label">工具切换</span>
+      <a class="sw" href="apps/image-cropper/图片裁剪工具.html"><svg aria-hidden="true"><use href="#i-crop"/></svg><span>图片裁剪工具</span></a>
+      <a class="sw" href="apps/lottie-player/Lottie播放器.html"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Lottie 播放器</span></a>
+      <span class="sw-hint">点击直接打开对应工具</span>
+    </div>
+  </nav>
 </header>
 
 <main>
@@ -203,15 +230,15 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <div class="tools-head">
       <h2 id="tools-title">全部工具</h2>
       <!-- 数量唯一声明点；data-tools 供 verify-standard.py 机读 -->
-      <span class="count" data-tools="1">1 个</span>
+      <span class="count" data-tools="2">2 个</span>
     </div>
 
     <!-- 分类胶囊：仅当工具 ≥2 类时才增加第二个 .chip，且只列确实有成员的分类 -->
     <div class="filters" aria-label="工具分类"><span class="chip is-on">全部</span></div>
 
-    <!-- 新增工具：复制一个 <a class="tool"> 卡片，href 指向 apps/<name>/<文件>.html；
+    <!-- 新增工具：复制一个 <a class="tool"> 卡片、在顶部 .switcher 加一条 <a class="sw">；
          同步更新 data-tools、README.md 清单表、schema/sources.json、CHANGELOG.md。
-         verify-standard.py 会校验卡片数 = data-tools = README 清单行数。 -->
+         verify-standard.py 会校验卡片数 = data-tools = README 清单行数 = 横幅切换项。 -->
     <div class="grid">
       <a class="tool" href="apps/image-cropper/图片裁剪工具.html">
         <span class="ico-box"><svg aria-hidden="true"><use href="#i-crop"/></svg></span>
@@ -220,7 +247,13 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
         <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
         <div class="tool-foot"><span class="open">打开工具 →</span><span class="meta">Windows · macOS · 鸿蒙</span></div>
       </a>
-      <div class="tool slot" aria-hidden="true"><strong>后续工具位</strong><span>复制一张卡片即可生长</span></div>
+      <a class="tool" href="apps/lottie-player/Lottie播放器.html">
+        <span class="ico-box"><svg aria-hidden="true"><use href="#i-play"/></svg></span>
+        <h3>Lottie 播放器</h3>
+        <p>拖入 JSON 即播；多文件列表、逐帧控制、自定义背景色与吸色。</p>
+        <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
+        <div class="tool-foot"><span class="open">打开工具 →</span><span class="meta">Windows · macOS · 鸿蒙</span></div>
+      </a>
       <div class="tool slot" aria-hidden="true"><strong>后续工具位</strong><span>复制一张卡片即可生长</span></div>
     </div>
   </section>
