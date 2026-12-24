@@ -40,31 +40,32 @@ header{border-bottom:1px solid var(--line);background:var(--panel)}
 .head-link{font-size:14px;color:var(--muted);text-decoration:none;min-height:24px;display:inline-flex;align-items:center}
 .head-link:hover{color:var(--ink);text-decoration:underline}
 
-/* ===== @module switcher —— 顶部横幅：左右切换，与卡片双向联动 ===== */
-.switcher{border-top:1px solid var(--line);background:var(--bg)}
-.sw-in{max-width:var(--content);margin:0 auto;padding:12px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.sw-label{font-size:13px;color:var(--muted);letter-spacing:1px;white-space:nowrap}
-.sw-btn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+/* ===== @module hero-nav —— 首图左右切换箭头（无顶部横幅） ===== */
+.hero{position:relative}
+.hero-nav{position:absolute;inset:0;pointer-events:none;z-index:3}
+.hero-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;
+  display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;
   border:1px solid var(--line);border-radius:var(--r-btn);background:var(--card);color:var(--ink);
-  font-size:24px;line-height:1;cursor:pointer;transition:background .18s,border-color .18s}
-.sw-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
-.sw-btn:focus-visible{outline-offset:3px}
-.sw-current{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;
-  border:1px solid var(--accent);border-radius:var(--r-pill);background:var(--accent-soft)}
-.sw-current svg{width:22px;height:22px;color:var(--accent);flex:none}
-.sw-open{color:var(--ink);font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
-.sw-open:hover{text-decoration:underline}
-.sw-count{font-size:13px;color:var(--muted);white-space:nowrap}
-.sw-hint{font-size:13px;color:var(--dim);margin-left:auto;white-space:nowrap}
-/* 卡片高亮：内描边不改盒模型尺寸，切换不产生布局偏移 */
+  font-size:26px;line-height:1;cursor:pointer;transition:background .18s,border-color .18s}
+.hero-arrow:hover{background:var(--accent-soft);border-color:var(--accent)}
+.hero-arrow:focus-visible{outline-offset:3px}
+#heroPrev{left:0}#heroNext{right:0}
+.hero-slide{transition:opacity .18s ease,transform .18s ease}
+.hero.is-switching .hero-slide{opacity:.18;transform:translateY(6px)}
+.hero-count{font-size:13px;color:var(--muted);letter-spacing:0;font-weight:400;margin-left:12px}
+/* 卡片是选中控件（不是整卡链接）；只有 .open 链接会跳转 */
+.tool{cursor:pointer}
 .tool.is-active{box-shadow:inset 0 0 0 2px var(--accent);border-color:var(--accent)}
 .tool.is-active .open{color:var(--ink)}
 .tool.is-active .tool-foot::after{content:"当前";font-size:12px;line-height:20px;padding:0 8px;
   border-radius:var(--r-pill);background:var(--accent);color:var(--on-accent);font-weight:700;white-space:nowrap}
+.open{font-size:15px;font-weight:700;color:var(--accent);text-decoration:none;
+  min-height:24px;display:inline-flex;align-items:center}
+.open:hover{text-decoration:underline}
 
 /* ===== @module hero —— 五部件：眉标/主标题/副标题/唯一 CTA/配图 ===== */
 main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) 524px;gap:48px;padding:48px 0 32px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 524px;gap:48px;padding:48px 60px 32px;align-items:center}
 .eyebrow{font-size:15px;font-weight:700;letter-spacing:2px;color:var(--accent);margin:0 0 24px}
 .hero h2{font-size:46px;line-height:1.2;margin:0;font-weight:700;letter-spacing:.5px}
 .sub{font-size:17px;line-height:1.65;color:var(--muted);margin:24px 0 0;max-width:640px}
@@ -120,6 +121,10 @@ main{max-width:var(--content);margin:0 auto;padding:0 0 72px}
 .slot strong{font-size:18px;font-weight:700}
 .slot span{font-size:13px}
 
+/* 极窄视口：装饰配图是纯几何示意，隐藏以免挤出横向滚动 */
+@media (max-width:359px){
+  .hero > div[aria-hidden="true"]{display:none}
+}
 /* ===== @module footer ===== */
 footer{max-width:var(--content);margin:0 auto;border-top:1px solid var(--line);padding:24px 0 40px;display:flex;gap:24px;flex-wrap:wrap;align-items:center}
 footer a{font-size:14px;color:var(--muted);text-decoration:none;min-height:24px;display:inline-flex;align-items:center}
@@ -135,12 +140,14 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
 @media (max-width:599px){
   header .badge{display:none}
   .head-in{padding:16px 18px;gap:12px}
-  .sw-in{padding:12px 18px;gap:8px}.sw-hint{display:none}
-  .sw-current{padding:0 12px;gap:8px}.sw-open{font-size:14px}.sw-count{font-size:12px}
+  .hero-arrow{width:40px;height:40px;font-size:22px}
   .head-in h1{font-size:15px;letter-spacing:0}
   .head-link{white-space:nowrap}
   main{padding:0 18px 48px}
   .hero{padding:32px 0 24px}
+  .hero-nav{inset:0 0 auto auto;display:flex;gap:8px}
+  .hero-arrow{position:static;transform:none;width:40px;height:40px;font-size:22px}
+  .eyebrow{padding-right:96px}
   .hero h2{font-size:30px}
   .sub{font-size:15px}
   .actions{gap:16px}
@@ -198,46 +205,37 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <span class="badge">零依赖 · 零联网 · 本地运行</span>
     <a class="head-link" href="https://github.com/Simiely/local-html-tools">仓库 ↗</a>
   </div>
-  <nav class="switcher" aria-label="工具切换">
-    <div class="sw-in">
-      <span class="sw-label">工具切换</span>
-      <button class="sw-btn" id="swPrev" type="button" aria-label="上一个工具">‹</button>
-      <div class="sw-current" aria-live="polite">
-        <svg aria-hidden="true"><use id="swIcon" href="#i-crop"/></svg>
-        <a class="sw-open" id="swOpen" href="apps/image-cropper/图片裁剪工具.html">图片裁剪工具</a>
-        <span class="sw-count" id="swCount">1 / 2</span>
-      </div>
-      <button class="sw-btn" id="swNext" type="button" aria-label="下一个工具">›</button>
-      <span class="sw-hint">左右切换 · 点卡片同步选中</span>
-    </div>
-  </nav>
 </header>
 
 <main>
   <section class="hero" aria-labelledby="hero-title">
-    <div>
-      <p class="eyebrow">本地 · 单文件 · 零依赖</p>
-      <h2 id="hero-title">打开一个 HTML，<br>就打开一个工具</h2>
-      <p class="sub">每个工具就是一个自包含的 HTML 文件：点开即用，不安装、不联网，图片与数据只留在这台设备上。也可以下载到本地双击使用。</p>
+    <div class="hero-nav" role="group" aria-label="切换首图工具">
+      <button class="hero-arrow" id="heroPrev" type="button" aria-label="上一个工具">‹</button>
+      <button class="hero-arrow" id="heroNext" type="button" aria-label="下一个工具">›</button>
+    </div>
+    <div class="hero-slide" id="heroSlide">
+      <p class="eyebrow">本地 · 单文件 · 零依赖<span class="hero-count" id="heroCount">1 / 2</span></p>
+      <h2 id="hero-title">图片裁剪工具</h2>
+      <p class="sub" id="heroSub">裁剪、比例锁、格式转换与压缩；带局部放大镜与质量控制。每个工具就是一个自包含的 HTML 文件：点开即用，不安装、不联网。</p>
       <div class="actions">
-        <a class="cta" href="apps/image-cropper/图片裁剪工具.html">打开图片裁剪工具 →</a>
+        <a class="cta" id="heroCta" href="apps/image-cropper/图片裁剪工具.html">打开图片裁剪工具 →</a>
         <a class="alt" href="https://github.com/Simiely/local-html-tools">查看仓库</a>
-        <a class="alt" href="apps/image-cropper/图片裁剪工具.html" download>下载到本地</a>
+        <a class="alt" id="heroDownload" href="apps/image-cropper/图片裁剪工具.html" download>下载到本地</a>
       </div>
     </div>
-    <div aria-hidden="true">
+    <div class="hero-slide" aria-hidden="true">
       <div class="visual">
         <div class="file">
           <div class="l1"></div><div class="l2"></div><div class="l3"></div>
-          <div class="win"><svg><use href="#i-crop"/></svg></div>
+          <div class="win"><svg><use id="heroIcon" href="#i-crop"/></svg></div>
         </div>
         <svg class="arrow" viewBox="0 0 60 20"><use href="#i-arrow"/></svg>
         <div class="winbig">
           <div class="bar"><i></i><i></i><i></i></div>
-          <div class="tiles"><i></i><i></i><i></i><i></i></div>
+          <div class="tiles" id="heroTiles"><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
-      <p class="caption">一个文件 → 一个完整工具</p>
+      <p class="caption" id="heroCaption" aria-live="polite">工具 1 / 2 · 打开一个 HTML，就打开一个工具</p>
     </div>
   </section>
 
@@ -253,24 +251,25 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
     <!-- 分类胶囊：仅当工具 ≥2 类时才增加第二个 .chip，且只列确实有成员的分类 -->
     <div class="filters" aria-label="工具分类"><span class="chip is-on">全部</span></div>
 
-    <!-- 新增工具：只复制一个 <a class="tool"> 卡片；横幅切换器由卡片单一真源自动生成，无需改横幅。
+    <!-- 新增工具：只复制一个 <div class="tool"> 卡片（data-href / data-icon / data-desc 为单一真源）；
+         首图与左右箭头自动由卡片生成，卡片点击只选中，.open 链接才跳转。
          同步更新 data-tools、README.md 清单表、schema/sources.json、CHANGELOG.md。
          verify-standard.py 会校验卡片数 = data-tools = README 清单行数。 -->
     <div class="grid">
-      <a class="tool" href="apps/image-cropper/图片裁剪工具.html">
+      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/image-cropper/图片裁剪工具.html">
         <span class="ico-box"><svg aria-hidden="true"><use href="#i-crop"/></svg></span>
         <h3>图片裁剪工具</h3>
         <p>裁剪、比例锁、格式转换与压缩；带局部放大镜与质量控制。</p>
         <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
-        <div class="tool-foot"><span class="open">打开工具 →</span><span class="meta">Windows · macOS · 鸿蒙</span></div>
-      </a>
-      <a class="tool" href="apps/lottie-player/Lottie播放器.html">
+        <div class="tool-foot"><a class="open" href="apps/image-cropper/图片裁剪工具.html">打开工具 →</a><span class="meta">Windows · macOS · 鸿蒙</span></div>
+      </div>
+      <div class="tool" role="button" tabindex="0" aria-pressed="false" data-href="apps/lottie-player/Lottie播放器.html">
         <span class="ico-box"><svg aria-hidden="true"><use href="#i-play"/></svg></span>
         <h3>Lottie 播放器</h3>
         <p>拖入 JSON 即播；多文件列表、逐帧控制、自定义背景色与吸色。</p>
         <div class="tags"><span class="tag">单文件</span><span class="tag">离线</span><span class="tag">跨平台</span></div>
-        <div class="tool-foot"><span class="open">打开工具 →</span><span class="meta">Windows · macOS · 鸿蒙</span></div>
-      </a>
+        <div class="tool-foot"><a class="open" href="apps/lottie-player/Lottie播放器.html">打开工具 →</a><span class="meta">Windows · macOS · 鸿蒙</span></div>
+      </div>
       <div class="tool slot" aria-hidden="true"><strong>后续工具位</strong><span>复制一张卡片即可生长</span></div>
     </div>
   </section>
@@ -283,40 +282,74 @@ footer .privacy{margin-left:auto;font-size:14px;color:var(--dim)}
   <span class="privacy">数据不离开本机 · 单项目规范 v3.0.0</span>
 </footer>
 <script>
-/* 工具切换器：卡片网格是唯一真源；横幅只做选中态投影，不维护第二份清单 */
+/* 首图轮播：卡片网格是唯一真源；左右箭头/首图/高亮都是选中态投影。
+   卡片点击只选中（不跳转），只有 .open 链接会打开工具。 */
 (function () {
   'use strict';
-  var cards = Array.prototype.slice.call(document.querySelectorAll('a.tool'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .tool[data-href]'));
   if (!cards.length) return;
   var n = cards.length, i = 0;
-  var open = document.getElementById('swOpen'), icon = document.getElementById('swIcon');
-  var count = document.getElementById('swCount'), bar = document.querySelector('nav.switcher');
+  var hero = document.querySelector('.hero');
+  var el = function (id) { return document.getElementById(id); };
   var KEY = 'local-html-tools:tool';
   try { var raw = sessionStorage.getItem(KEY); if (raw !== null) i = Math.min(n - 1, Math.max(0, parseInt(raw, 10) || 0)); } catch (e) {}
-  function select(k, remember) {
-    i = ((k % n) + n) % n;
-    var c = cards[i];
-    cards.forEach(function (x, j) {
-      x.classList.toggle('is-active', j === i);
-      if (j === i) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
-    });
-    open.textContent = c.querySelector('h3').textContent;
-    open.setAttribute('href', c.getAttribute('href'));
-    icon.setAttribute('href', c.querySelector('use').getAttribute('href'));
-    count.textContent = (i + 1) + ' / ' + n;
-    if (remember) { try { sessionStorage.setItem(KEY, String(i)); } catch (e) {} }
+  function data(c) {
+    return {
+      href: c.getAttribute('data-href'),
+      name: c.querySelector('h3').textContent,
+      desc: c.querySelector('p').textContent,
+      icon: c.querySelector('use').getAttribute('href')
+    };
   }
-  document.getElementById('swPrev').addEventListener('click', function () { select(i - 1, true); });
-  document.getElementById('swNext').addEventListener('click', function () { select(i + 1, true); });
-  bar.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); select(i - 1, true); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); select(i + 1, true); }
+  function paint(d, k) {
+    document.getElementById('hero-title').textContent = d.name;
+    el('heroSub').textContent = d.desc + ' 每个工具就是一个自包含的 HTML 文件：点开即用，不安装、不联网。';
+    el('heroCta').textContent = '打开' + d.name + ' →';
+    el('heroCta').setAttribute('href', d.href);
+    el('heroDownload').setAttribute('href', d.href);
+    el('heroIcon').setAttribute('href', d.icon);
+    el('heroCount').textContent = (k + 1) + ' / ' + n;
+    el('heroCaption').textContent = '工具 ' + (k + 1) + ' / ' + n + ' · 打开一个 HTML，就打开一个工具';
+    var tiles = el('heroTiles').children;
+    for (var t = 0; t < tiles.length; t++) tiles[t].style.border = (t === k % tiles.length) ? '2px solid var(--accent)' : '';
+  }
+  function select(k, remember, animate) {
+    var next = ((k % n) + n) % n;
+    var changed = next !== i || !hero.dataset.ready;
+    i = next;
+    cards.forEach(function (c, j) {
+      var on = j === i;
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-pressed', String(on));
+      if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+    });
+    if (changed || !hero.dataset.ready) paint(data(cards[i]), i);
+    hero.dataset.ready = '1';
+    if (remember) { try { sessionStorage.setItem(KEY, String(i)); } catch (e) {} }
+    if (animate && changed) {
+      hero.classList.add('is-switching');
+      void hero.offsetWidth;
+      hero.classList.remove('is-switching');
+    }
+  }
+  el('heroPrev').addEventListener('click', function () { select(i - 1, true, true); });
+  el('heroNext').addEventListener('click', function () { select(i + 1, true, true); });
+  document.querySelector('.hero-nav').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); select(i - 1, true, true); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); select(i + 1, true, true); }
   });
   cards.forEach(function (c, j) {
-    c.addEventListener('click', function () { select(j, true); });
-    c.addEventListener('focus', function () { select(j, true); });
+    c.addEventListener('click', function (e) {
+      if (e.target.closest('a')) return;      // 点「打开工具」才跳转
+      select(j, true, true);
+    });
+    c.addEventListener('keydown', function (e) {
+      if (e.target !== c) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(j, true, true); }
+    });
+    c.addEventListener('focus', function () { select(j, true, false); });
   });
-  select(i, false);
+  select(i, false, false);
 })();
 </script>
 </body>

@@ -2,7 +2,7 @@
 
 零依赖、零联网、`file://` 双击即用的单文件 HTML 工具集合。每个工具独占一个子目录，互不共享构建链。
 
-**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页（顶部工具切换横幅 + Hero + 卡片网格）：横幅左右按钮循环切换，下方卡片同步高亮；点卡片也会反向同步横幅，点当前项即可打开工具；也可直接下载单个 HTML 本地双击使用。
+**在线入口**：[https://simiely.github.io/local-html-tools/](https://simiely.github.io/local-html-tools/) —— [index.html](index.html) 是总引导页（首图轮播 + 卡片网格）：首图左右箭头循环切换工具，标题/描述/CTA/配图/序号整体同步，下方卡片随之高亮；点卡片只选中并反向同步首图（不跳转），点「打开工具 →」才打开工具；也可直接下载单个 HTML 本地双击使用。
 
 门户只服务使用者：品牌图标是「容器 + 2×2 工具」的几何 mark（[favicon.svg](favicon.svg) 及全套图标），单个工具用自己的取景图标；维护说明不在门户上，见本文件与 DEVELOPMENT.md。
 
@@ -13,7 +13,7 @@
 | 图片裁剪工具 | [apps/image-cropper/](apps/image-cropper/README.md) | 裁剪 / 比例锁 / 格式转换 / 压缩 / 局部放大镜；Windows · macOS · 鸿蒙通用 |
 | Lottie 播放器 | [apps/lottie-player/](apps/lottie-player/README.md) | 拖入 JSON 即播 / 逐帧控制 / 自定义背景色与吸色；内联 lottie-web 5.12.2 |
 
-新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片并更新 `data-tools`（唯一数量声明）；顶部切换器由卡片网格自动生成，无需改横幅、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片数 = `data-tools` = 本表行数，并校验切换器从卡片单一真源生成、favicon 全套与 token 对比度。
+新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片并更新 `data-tools`（唯一数量声明）；首图轮播与左右箭头由卡片网格自动生成，无需改首图、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片数 = `data-tools` = 本表行数，并校验首图从卡片单一真源生成、卡片不是整卡链接、favicon 全套与 token 对比度。
 
 ## 快速开始
 
