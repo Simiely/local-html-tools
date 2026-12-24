@@ -2,6 +2,21 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.4.3 — 2026-12-24（文档维护与知识沉淀，仅本地整理）
+
+### Changed
+
+- 消除文档漂移：AGENTS 常用命令「17/17 发布门禁」→「20/20 发布门禁（20 步，唯一调度入口）」；CI step 名 `Release gate (17 checks, single entry)` → `Release gate (single entry, 20 checks)`
+- AGENTS 约定补两条：一坑一篇进 `docs/问题记录/`（`kind: pitfall` + 必填八项 + 挂 `docs/index.md` + 跑 `generate.py --write`）；门禁扩步数时文档与 CI step 名同步
+- DEVELOPMENT 增「问题记录索引」小节与维护流程修订（四项完成定义、知识沉淀步骤、门禁数字改为「修到全绿」不再复述）；docs/index.md 挂 8 篇页面；生成物由 `generate.py --write` 重建
+- 登记 `tests/audit_full_browser.cjs` 归属：一次性全面审核脚本，不进常驻门禁；CLS 0.1679 与 >50ms 编码是已登记的受控边界
+
+### Added
+
+- 7 篇 `kind: pitfall` 一坑一篇（全图导出体积暴涨、边带命中区过宽、UI 缠绕与断点补丁、异步会话所有权、组合态对比度、测试说谎、检查没接进 CI），正文 TL;DR 四段 + 可跑的验证命令 + 证据，与 DEVELOPMENT 同模板
+- 1 篇 `kind: decision` 方案页「输出意图契约：先声明后落地的单一判定面」，含代价清单、透传 8 条件、规范依据与反例
+- `verify-standard.py` 常驻「门禁步数漂移」与「一坑一篇挂索引」断言；正对照扩到 10 项全红
+
 ## v1.4.2 — 2026-12-24
 
 ### Changed

@@ -70,10 +70,21 @@ local-html-tools/
 - 解决：从 `schema/taxonomy.json` 的 `generated_files` 移除 `AGENTS.md`，保留手写基线行
 - 预防：改生成范围时同步跑 `generate.py --check` 与 `check_repo.py`
 
+## 问题记录索引（一坑一篇）
+
+踩坑先记在 `docs/问题记录/`，与「关键问题与方案」同款 TL;DR 模板；frontmatter 用 `kind: pitfall` + 必填八项，由 `docs/_generated/pitfalls.md` 自动收录，挂到 [docs/index.md](docs/index.md) 避免孤儿页。项目收尾或季度回顾再按同模板提炼跨项目通用内容到 knowledge-base 用户库。
+
+- [全图原尺寸导出体积暴涨](docs/问题记录/01-全图原尺寸导出体积暴涨.md) · [透明边带命中区过宽](docs/问题记录/02-边带命中区过宽误判拖框体.md) · [UI 缠绕与断点补丁](docs/问题记录/03-UI缠绕与断点补丁.md)
+- [异步结果无会话所有权](docs/问题记录/04-异步结果无会话所有权.md) · [组合态对比度失败](docs/问题记录/05-组合态对比度失败.md) · [测试说谎](docs/问题记录/06-测试说谎.md) · [检查没接进 CI 等于没有](docs/问题记录/07-检查没接进CI等于没有.md)
+- 方案：[输出意图契约](docs/问题记录/输出意图契约方案.md)
+
 ## 维护流程
 
 1. 新增/修改程序 → 只动 `apps/<name>/`
-2. 跑 `python tests/gate_release.py`，失败修到 17/17
-3. 跑三项文档检查；CI 自动复验
-4. CHANGELOG 追加版本节 → AGENTS 基线行更新（日期 + 新 commit hash）→ 推送
-5. 门户改动另跑 `python tools/verify-standard.py --self-test`（5 项正对照）确认断言没退化
+2. 跑 `python tests/gate_release.py`，失败修到全绿（步数以脚本为准，不写进文档）
+3. 跑四项完成定义：REPO CHECK / GENERATE CHECK / KIT LOCK（CI 用 pwsh）/ CI；CI 自动复验
+4. 踩坑按「一坑一篇」写进 `docs/问题记录/` → 挂 `docs/index.md` → `python tools/repo-kit/generate.py --root . --write` 重建生成物
+5. CHANGELOG 追加版本节 → AGENTS 基线行更新（日期 + 新 commit hash）→ 推送
+6. 门户/门禁改动另跑 `python tools/verify-standard.py --self-test`，确认正对照全红、断言没退化
+
+`tests/audit_full_browser.cjs` 是一次性全面审核脚本，不进常驻门禁；它的 CLS 0.1679（`hadRecentInput=true` 的用户触发变换）与 >50ms 编码长任务是**已登记的受控边界**，不计入完成定义，也不该训练出「常驻 WARN 可以无视」。

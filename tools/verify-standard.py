@@ -178,6 +178,31 @@ def verify(strict=False):
     check('update-repo-kit.ps1 -Check' in wf, 'CI 缺 KIT LOCK 检查')
     check('DEVELOPMENT.md' in wf and 'CHANGELOG.md' in wf,
           "CI 的 PR paths 未覆盖 DEVELOPMENT.md / CHANGELOG.md")
+
+    # ---- 门禁步数漂移：机器检查扩步数时，文档与 CI step 名必须同步 ----
+    gate = text('tests/gate_release.py')
+    # 静态步数 = run() 条目 + 手动 R.append 条目 + for 循环展开的额外次数
+    n_run = len(re.findall(r'R\.append\(run\(', gate))
+    n_manual = len(re.findall(r"R\.append\(\{'name'", gate))
+    loop = re.search(r'for f in \[([^\]]+)\]', gate)
+    loop_n = len(re.findall(r"'[^']+'", loop.group(1))) if loop else 0
+    steps = n_run + n_manual + (loop_n - 1 if loop_n else 0)
+    ag = text('AGENTS.md')
+    check(f'{steps}/{steps} 发布门禁' in ag,
+          f'门禁步数漂移：gate_release.py 有 {steps} 步，AGENTS 未写 {steps}/{steps} 发布门禁')
+    check(f'Release gate (single entry, {steps} checks)' in wf,
+          f'门禁步数漂移：CI step 名未同步为 {steps} checks')
+    # 一坑一篇：docs/问题记录/ 的页面必须挂到 docs/index.md（check_repo 的 ORPHAN 规则）
+    # 维护流程不再复述门禁数字：数字的唯一副本在 AGENTS / CI，由上面的断言同步
+    dev = text('DEVELOPMENT.md')
+    flow = dev.split('## 维护流程', 1)[-1]   # 只管流程段；历史条目里的 17/17 是当时的事实证据，不改
+    check('失败修到全绿' in flow and '17/17' not in flow and '5 项正对照' not in flow,
+          '维护流程数字漂移：DEVELOPMENT 维护流程仍写死旧门禁数字')
+    rec = sorted((ROOT/'docs/问题记录').glob('*.md'))
+    di = text('docs/index.md')
+    for f in rec:
+        check(f.name in di, f'一坑一篇未挂索引：docs/问题记录/{f.name}')
+
     return errs, skips
 
 def main():
@@ -196,6 +221,8 @@ def main():
             ('index.html', ".grid .tool[data-href]", ".grid .nothing", '轮播真源', False),
             ('apps/image-cropper/图片裁剪工具.html', 'const OutputContract =', 'const NoContract =', '输出意图契约', False),
             ('index.html', 'id="heroCount" aria-live="polite"', 'id="heroCount"', '序号播报', False),
+            ('AGENTS.md', '20/20 发布门禁', '17/17 发布门禁', '门禁步数', False),
+            ('DEVELOPMENT.md', '失败修到全绿', '失败修到 17/17', '维护流程数字', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:
