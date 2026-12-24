@@ -114,7 +114,7 @@
     scrollbar-color:#5a4433 var(--stage)}
   /* stage 空白处允许平移以滚动视口；box/handle 的 none 保证裁剪拖拽不被浏览器手势抢走 */
   .stage{position:relative;margin:0 auto;background:var(--stage);
-    overflow:hidden;border-radius:var(--radius);touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+    overflow:hidden;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
   .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
     -webkit-user-drag:none}
   .box{position:absolute;border:1.5px solid var(--warmwhite);box-shadow:0 0 0 9999px rgba(18,10,6,.62);
@@ -138,6 +138,8 @@
   /* 透明边带：铺满整条边框、无任何视觉显示；拖任意一段即单轴缩放，
      沿用 dragRect 的 n/s/e/w 归约与 ::after 的 44px 命中区 */
   .handle.edge{background:transparent;border:0;border-radius:0;z-index:2}
+  /* 命中区贴最边界框线：厚度 24px（触屏最小目标），不再向框体内外各扩 15px */
+  .handle.edge::after{inset:-7px -2px}
   .handle.n{top:-5px;left:0;width:100%;height:10px;cursor:ns-resize}
   .handle.s{bottom:-5px;left:0;width:100%;height:10px;cursor:ns-resize}
   .handle.w{left:-5px;top:0;width:10px;height:100%;cursor:ew-resize}
@@ -156,7 +158,7 @@
     box-shadow:0 8px 30px rgba(18,10,6,.65);display:flex;gap:12px;align-items:center}
   /* 预览区固定 140×140 棋盘底，图片按输出画布宽高比居中显示（最长边 140px） */
   .result .preview{width:140px;height:140px;flex:0 0 auto;display:flex;align-items:center;
-    justify-content:center;border-radius:5px;overflow:hidden;
+    justify-content:center;overflow:hidden;
     background:repeating-conic-gradient(#3a2c22 0% 25%,#2a1f18 0% 50%) 50%/16px 16px}
   .result .preview img{display:block;max-width:100%;max-height:100%;width:auto;height:auto}
   .result .meta{font-size:12px;line-height:1.7;min-width:0;word-break:break-word}

@@ -2,6 +2,19 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.4.2 — 2026-12-24
+
+### Changed
+
+- 主画布 `.stage` 与结果预览 `.result .preview` 去掉 `border-radius`（原 8px / 5px），展示图片四角不再被圆角裁切，真实反映原图；`overflow:hidden` 保留作遮罩与 140×140 棋盘边界，放大镜圆形不变
+- 边带命中区从「框线内外各扩 15px、共 40px 厚」收窄到贴最边界框线的 **24px**（`.handle.edge::after{inset:-7px -2px}`），水平仅 +4px；拖边就在最边界位置，往回拖可精确收回原边界，框体中央不再被宽命中带抢走
+- 内核 `Geometry.dragRect` / `OutputContract` 一行未改；`tests/ui_shell.html` 与产品同步，重跑构建不回退
+
+### Added
+
+- `tests/test_image_fidelity.cjs` 20 项专项：圆角 computed style 归零、角点可命中、命中区厚度与整边 5 点全覆盖、框体中央移动、拖到最边界与收回、CDP 真实触屏序列、8 视口单容器宽度契约
+- 发布门禁扩到 20 步（K13）
+
 ## v1.4.1 — 2026-12-24
 
 ### Changed

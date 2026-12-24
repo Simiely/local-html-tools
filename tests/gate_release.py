@@ -50,6 +50,9 @@ R.append(run('K11 输出意图契约 A/B/C','node tests/test_output_contract.cjs
 # 12 意图判定面纯逻辑枚举
 R.append(run('K12 意图判定面纯逻辑枚举','node tests/output_contract_pure.cjs',
              r'断言数: (\d+) \| 失败: 0'))
+# 13 展示保真与边界命中专项（20 项）
+R.append(run('K13 展示保真与边界命中','node tests/test_image_fidelity.cjs',
+             r'==== 展示保真与边界命中 : (\d+/\d+) PASS ===='))
 rd=subprocess.run('node tests/_container_render.cjs',shell=True,cwd=ROOT,env=ENV,capture_output=True,text=True).stdout
 last=[l for l in rd.strip().split('\n') if l.strip()][-1]
 ok='layout 读 3 次' in rd and 'DOM 写 0.005 次' in rd
