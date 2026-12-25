@@ -67,7 +67,7 @@ jobs:
           test -x "$P" && echo "chromium ready: $P" || echo "::warning::chromium executable missing: $P"
           echo "CHROMIUM_PATH=$P" >> "$GITHUB_ENV"
           echo "NODE_PATH=$GITHUB_WORKSPACE/node_modules" >> "$GITHUB_ENV"
-      - name: Release gate (single entry, 22 checks)
+      - name: Release gate (single entry, 31 checks)
         run: |
           set +e
           python tests/gate_release.py > gate.out 2>&1

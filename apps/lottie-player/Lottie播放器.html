@@ -79,7 +79,7 @@
   .fileitem:hover { background: var(--accent-soft); }
   .fileitem.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
   .fileitem .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fileitem .fdel { opacity: 0; color: var(--muted); padding: 0 4px; border-radius: 4px; font-size: 14px; line-height: 1; }
+  .fileitem .fdel { min-width:24px; height:24px; line-height:22px; opacity: 0; color: var(--muted); padding: 0 4px; border-radius: 4px; font-size: 14px; }
   .fileitem:hover .fdel { opacity: 1; }
   .fileitem .fdel:hover { color: var(--danger-ink); background: var(--danger-bg); }
 
@@ -337,7 +337,12 @@
       document.body.classList.remove('picking');
       document.querySelector('.drop-overlay').textContent = '松开鼠标，加载动画';
     }
-    if (typeof modal !== 'undefined' && !modal.hidden) { modal.hidden = true; }
+    if (typeof modal !== 'undefined' && !modal.hidden) {
+      modal.hidden = true;
+      var back = $('btnClear');
+      if (!back.offsetParent) back = $('btnOpen');
+      back.focus();
+    }
     if (typeof pendingConfirm !== 'undefined') pendingConfirm = null;
   }
   function newSession() { epoch++; endSession(); }

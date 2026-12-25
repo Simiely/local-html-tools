@@ -11,14 +11,15 @@
 | 程序 | 目录 | 说明 |
 |---|---|---|
 | 图片裁剪工具 | [apps/image-cropper/](apps/image-cropper/README.md) | 裁剪 / 比例锁 / 格式转换 / 压缩 / 局部放大镜；Windows · macOS · 鸿蒙通用 |
-| Lottie 播放器 | [apps/lottie-player/](apps/lottie-player/README.md) | 拖入 JSON 即播 / 逐帧控制 / 自定义背景色与吸色；内联 lottie-web 5.12.2 |
-| PAG 播放器 | [apps/pag-player/](apps/pag-player/README.md) | 拖入 .pag 即播 / 逐帧与倍速 / 自定义背景；内联 libpag Web SDK（Apache-2.0，见 NOTICE.txt） |
+| 本地预览器 | [apps/previewer/](apps/previewer/README.md) | 一个入口按文件真实内容路由 Lottie JSON / PAG / 静态图片；框架先显示、解码后端后台或点击装入；内联 lottie-web 5.12.2 与 libpag Web SDK（Apache-2.0，见 NOTICE.txt） |
+
+历史版本说明：`apps/lottie-player/` 与 `apps/pag-player/` 是合并前的两个单格式播放器，保留在仓库供回溯与旧链接使用，**不再作为门户入口**，也不列入程序清单；新格式一律由本地预览器的后端注册表接入，不再新增网页。
 
 新增程序：在 `apps/` 下建子目录，放一个自包含 HTML 与 `README.md`，然后在本表加一行、在 `index.html` 复制一张卡片并更新 `data-tools`（唯一数量声明）；首图轮播与左右箭头由卡片网格自动生成，无需改首图、在 `schema/sources.json` 登记真源、在 `CHANGELOG.md` 加版本节。`python tools/verify-standard.py` 会校验卡片数 = `data-tools` = 本表行数，并校验首图从卡片单一真源生成、卡片不是整卡链接、favicon 全套与 token 对比度。
 
 ## 快速开始
 
-打开 `apps/image-cropper/图片裁剪工具.html` 即可使用，无需安装、无需联网、图片不出设备。
+打开 `apps/image-cropper/图片裁剪工具.html` 或 `apps/previewer/本地预览器.html` 即可使用，无需安装、无需联网、文件不出设备。
 
 维护者：
 

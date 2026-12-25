@@ -42,3 +42,9 @@ node_modules/
 
 # PAG 播放器专项样本（输入夹具，白名单入库）
 !tests/fixtures/like.pag
+
+# 显示契约夹具（输入夹具，白名单入库）
+!tests/fixtures/wide_2130x474.png
+
+# 门禁/专项运行结果（运行时产物，不入库）
+tests/reports/

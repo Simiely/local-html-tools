@@ -65,6 +65,30 @@ R.append(run('K14 PAG 播放器专项','node tests/test_pag_player.cjs',
 # 15 门户实测（首图轮播、卡片选中/跳转分离、图标与视口）
 R.append(run('K15 门户实测','node tests/test_portal.cjs',
              r'==== 门户实测 : (\d+/\d+) PASS ===='))
+# 16 会话所有权契约（5 缺陷复验 + 换代变异 + 新增入口考验 + 上游骨架交叉）
+R.append(run('K16 会话所有权契约','node tests/test_pag_contract.cjs',
+             r'==== 会话所有权契约专项 : (\d+/\d+) PASS ===='))
+# 17 性能与 UI 组合态（口径已剔除全部已知假证据）
+R.append(run('K17 性能与UI组合态','node tests/test_pag_perf.cjs',
+             r'==== 性能与 UI 组合态专项 : (\d+/\d+) PASS ===='))
+# 18 分层门禁（L0–L5 单向依赖、唯一写入点/意图入口/投影入口）
+R.append(run('K18 S3 分层门禁','python3 apps/previewer/verify_layers.py',
+             r'==== 分层门禁 : (PASS) ===='))
+# 19 负对照：正则反向引用保证 killed == total（不会假绿）
+R.append(run('K19 分层门禁负对照','python3 apps/previewer/verify_layers.py --self-test',
+             r'==== 负对照 : (\d+)/\1 变红 ===='))
+# 20 构建链唯一定义点幂等
+R.append(run('K20 预览器构建链','python3 apps/previewer/build.py',
+             r'替换式补丁语句数: (0)'))
+# 21–24 统一预览器专项与教研门禁
+R.append(run('K21 本地预览器专项','node tests/test_previewer.cjs',
+             r'==== 本地预览器专项 : (\d+/\d+) PASS ===='))
+R.append(run('K22 多格式路由专项','node tests/test_preview_multiformat.cjs',
+             r'==== 以模板改的多格式版 : (\d+/\d+) PASS ===='))
+R.append(run('K23 显示缩放专项','node tests/test_preview_display.cjs',
+             r'==== 显示缩放专项 : (\d+/\d+) PASS ===='))
+R.append(run('K24 教研常驻门禁','node tests/gate_research.cjs',
+             r'==== 教研常驻门禁 : (\d+/\d+) PASS ===='))
 p=sum(1 for x in R if x['ok']);n=len(R)
 print('\n==== 发布门禁 : '+str(p)+'/'+str(n)+' PASS ====')
 json.dump(R,open(ROOT+'/tests/fixtures/release_gate.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)

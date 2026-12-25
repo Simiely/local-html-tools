@@ -79,7 +79,7 @@
   .fileitem:hover { background: var(--accent-soft); }
   .fileitem.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
   .fileitem .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fileitem .fdel { opacity: 0; color: var(--muted); padding: 0 4px; border-radius: 4px; font-size: 14px; line-height: 1; }
+  .fileitem .fdel { min-width:24px; height:24px; line-height:22px; opacity: 0; color: var(--muted); padding: 0 4px; border-radius: 4px; font-size: 14px; }
   .fileitem:hover .fdel { opacity: 1; }
   .fileitem .fdel:hover { color: var(--danger-ink); background: var(--danger-bg); }
 
@@ -322,7 +322,7 @@
 
 </script>
 <script>
-/* ============ 会话内核：epoch + commit + endSession（与 Lottie 播放器同款不变量） ============ */
+/* ============ 会话所有权：每个新意图换代；异步结果携 e0 经 commit 提交；endSession 幂等收尾 ============ */
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
@@ -349,6 +349,8 @@ function endSession(){
   state.picking=false; state.playing=false; state.inFlight=false;
   if(state.raf){ cancelAnimationFrame(state.raf); state.raf=0; }
   document.body.classList.remove('picking');
+  if(!$('confirmModal').hidden){ $('confirmModal').hidden=true;
+    var back=$('btnClear'); if(!back.offsetParent) back=$('btnOpen'); back.focus(); }
   try{ if(state.view){ state.view.destroy(); } }catch(_){}
   try{ if(state.pagFile && state.pagFile.destroy){ state.pagFile.destroy(); } }catch(_){}
   state.view=null; state.pagFile=null;
@@ -396,6 +398,7 @@ function tick(now){
 }
 function setPlaying(on){
   if(!state.view) return;
+  if(on===state.playing) return;   // 同会话唯一驱动：不产生并行 rAF 循环
   state.playing = on && state.durSec>0;
   $('btnPlay').textContent = state.playing ? '暂停' : '播放';
   if(state.playing){ state.last=performance.now(); state.raf=requestAnimationFrame(tick); }
@@ -430,8 +433,9 @@ function noteMeta(it){
 }
 async function openAt(i){
   const it=state.items[i]; if(!it) return;
+  newEpoch();                         // 每个新意图都是新会话：在途结果无权提交
   const e0=state.epoch;
-  endSession();                       // 同代内换代由调用方决定；这里只清资源
+  endSession();
   try{
     const PAG=await initPAG();
     if(e0!==state.epoch) return;      // 会话已被清空/切换
@@ -505,6 +509,7 @@ document.addEventListener('keydown', ev=>{
 function closeConfirm(){
   $('confirmModal').hidden=true; const cb=state.pendingConfirm; state.pendingConfirm=null;
   if(cb && cb.onCancel) cb.onCancel();
+  var back=$('btnClear'); if(!back.offsetParent) back=$('btnOpen'); back.focus();
 }
 function confirmClear(){
   state.pendingConfirm={onOk:()=>{ newSession(); state.items=[]; state.current=-1; renderList(); setPlaying(false); }};
@@ -535,9 +540,10 @@ function wire(){
   $('inpBgColor').addEventListener('input',e=>{ state.customBg=e.target.value; setBg('custom'); });
   if(typeof window.EyeDropper==='function') $('btnPick').addEventListener('click',async()=>{
     if(state.pickAbort) return;
+    const e0=state.epoch;
     state.pickAbort=new AbortController();
     try{ const r=await new window.EyeDropper().open({signal:state.pickAbort.signal});
-      commit(state.epoch,()=>{ state.customBg=r.sRGBHex; $('inpBgColor').value=r.sRGBHex; setBg('custom'); });
+      commit(e0,()=>{ state.customBg=r.sRGBHex; $('inpBgColor').value=r.sRGBHex; setBg('custom'); });
     }catch(_){ /* Esc / 取消：静默 */ } finally{ state.pickAbort=null; }
   });
   $('btnPickStage').hidden=true; // WebGL 画布不保留绘制缓冲：画面取色不可用，登记为能力边界
@@ -575,7 +581,7 @@ function wire(){
 }
 wire();
 window.PagTest = { addFiles, openAt, newSession, endSession, setPlaying, stepFrame,
-                   render, confirmClear, closeConfirm, state, initPAG, toast, setBg };
+                   render, confirmClear, closeConfirm, state, initPAG, toast, setBg, commit };
 })();
 </script>
 </body>

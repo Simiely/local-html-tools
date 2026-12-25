@@ -25,5 +25,6 @@ related: []
 | `docs.index` | [常态达标不等于组合态达标，色值必须收敛到唯一定义点](../问题记录/05-组合态对比度失败.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/05-组合态对比度失败.md` |
 | `docs.index` | [透明边带向框内外各扩 15px 会让拖边与收边都失控](../问题记录/02-边带命中区过宽误判拖框体.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/02-边带命中区过宽误判拖框体.md` |
 | `docs.index` | [全图原尺寸导出体积暴涨的根因是没有输出意图判定面](../问题记录/01-全图原尺寸导出体积暴涨.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/01-全图原尺寸导出体积暴涨.md` |
+| `docs.index` | [本地原型全绿但线上没变：交付对象错位](../问题记录/09-本地原型与线上页面错位.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/09-本地原型与线上页面错位.md` |
 | `docs.index` | [门禁全绿之前必须先证明断言真的会红](../问题记录/06-测试说谎.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/06-测试说谎.md` |
 | `docs.index` | [第二套解码内核的接入：wasm 内联路径、WebGL 取色边界与骨架契约](../问题记录/08-wasm内联与WebGL取色边界.md) | applies-to（反向：has-pitfall；来自 applies_to 字段） | `docs/问题记录/08-wasm内联与WebGL取色边界.md` |

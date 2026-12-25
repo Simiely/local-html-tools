@@ -203,6 +203,36 @@ def verify(strict=False):
     for f in rec:
         check(f.name in di, f'一坑一篇未挂索引：docs/问题记录/{f.name}')
 
+    # ---- 统一预览器：构建链、分层门禁、门户卡片与真源接线 ----
+    pv = ROOT / 'apps/previewer'
+    pv_html = pv / '本地预览器.html'
+    for f in ['本地预览器.html', 'src/app.js', 'src/shell.html', 'build.py', 'verify_layers.py']:
+        check((pv / f).is_file(), f'统一预览器构建链缺失：apps/previewer/{f}')
+    check('data-href="apps/previewer/本地预览器.html"' in text('index.html'),
+          '统一预览器卡片未接进门户（合并后门户应只有 2 张卡片）')
+    check(any(x.get('truth') == 'apps/previewer/本地预览器.html' for x in j('schema/sources.json').get('code', [])),
+          '统一预览器真源未登记 schema/sources.json')
+    if (pv / 'verify_layers.py').is_file():
+        import subprocess
+        rl = subprocess.run([sys.executable, str(pv / 'verify_layers.py')], capture_output=True, text=True)
+        check(rl.returncode == 0 and '分层门禁 : PASS' in rl.stdout,
+              '分层门禁实跑未通过（L0–L5 单向依赖 / 唯一写入点 / 唯一意图入口 / 唯一投影入口）')
+        rn = subprocess.run([sys.executable, str(pv / 'verify_layers.py'), '--self-test'], capture_output=True, text=True)
+        check(rn.returncode == 0 and '变红' in rn.stdout,
+              '分层门禁实跑负对照未全杀')
+
+    # ---- 会话所有权与骨架目标尺寸（PAG / Lottie 共用契约） ----
+    pag = ROOT/'apps/pag-player/PAG播放器.html'
+    lot = ROOT/'apps/lottie-player/Lottie播放器.html'
+    if pag.is_file() and lot.is_file():
+        pt, lt = pag.read_text(encoding='utf-8'), lot.read_text(encoding='utf-8')
+        check('newEpoch();                         // 每个新意图都是新会话' in pt,
+              'PAG 内核缺会话换代接线（在途结果可提交，官方 destroy 契约被破坏）')
+        check('commit(e0,()=>{ state.customBg' in pt,
+              'PAG 吸色提交未携带发起时世代号（过期结果可写当前会话）')
+        check('min-width:24px; height:24px' in pt and 'min-width:24px; height:24px' in lt,
+              '骨架目标尺寸回归：.fdel 命中区 <24×24（WCAG 2.5.8），两个工具需同时满足')
+
     return errs, skips
 
 def main():
@@ -213,7 +243,7 @@ def main():
     if a.self_test:
         cases = [
             ('AGENTS.md', r'> 📌 \*\*文档基线\*\*[^\n]*', '> 📌 **文档基线**：未完成', '基线行', True),
-            ('index.html', 'data-tools="3"', 'data-tools="9"', 'data-tools', False),
+            ('index.html', 'data-tools="2"', 'data-tools="9"', 'data-tools', False),
             ('index.html', '<link rel="icon" type="image/svg+xml" href="favicon.svg">', '', 'favicon.svg', False),
             ('index.html', '--on-accent:#1a120d', '--on-accent:#fff6ea', '对比度', False),
             ('index.html', '<span class="chip is-on">全部</span>',
@@ -221,8 +251,13 @@ def main():
             ('index.html', ".grid .tool[data-href]", ".grid .nothing", '轮播真源', False),
             ('apps/image-cropper/图片裁剪工具.html', 'const OutputContract =', 'const NoContract =', '输出意图契约', False),
             ('index.html', 'id="heroCount" aria-live="polite"', 'id="heroCount"', '序号播报', False),
-            ('AGENTS.md', '22/22 发布门禁', '20/20 发布门禁', '门禁步数', False),
+            ('AGENTS.md', '31/31 发布门禁', '30/30 发布门禁', '门禁步数', False),
             ('DEVELOPMENT.md', '失败修到全绿', '失败修到 17/17', '维护流程数字', False),
+            ('apps/pag-player/PAG播放器.html', 'newEpoch();                         // 每个新意图都是新会话', '', '会话换代', False),
+            ('apps/lottie-player/Lottie播放器.html', 'min-width:24px; height:24px', 'min-width:24px;', '骨架目标尺寸', False),
+            ('index.html', 'data-href="apps/previewer/本地预览器.html"', 'data-href="apps/image-cropper/图片裁剪工具.html"', '统一预览器卡片', False),
+            ('schema/sources.json', '"truth": "apps/previewer/本地预览器.html"', '"truth": "apps/previewer/不存在.html"', '统一预览器真源', False),
+            ('apps/previewer/src/app.js', '  // @layer L1\n  function reduce', '  function reduce', '分层门禁实跑', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:

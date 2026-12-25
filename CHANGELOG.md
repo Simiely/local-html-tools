@@ -2,6 +2,46 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.6.0 — 2026-12-24（统一本地预览器上线：合并多格式入口与分层重构）
+
+### Added
+
+- `apps/previewer/本地预览器.html`（4.33 MB）：一个入口按文件真实内容（魔数）路由 Lottie JSON / PAG 动效 / 静态图片；框架先显示，解码后端在空闲期后台装入或点下方模块卡装入，未就绪给临时阶段提示（100ms 静默期）；复用 `epoch + commit + endSession` 会话所有权、`BackendRegistry` 后端注册表、`CapabilityMatrix` 能力声明与 `RenderContract` 渲染契约
+- 构建链入库：`apps/previewer/src/shell.html`（内联内核与样式模板）、`src/app.js`（L0–L5 分层可编辑源，62 函数）、`build.py`（仅 1 处占位符内联，替换式补丁语句 0）、`verify_layers.py`（R1–R8 静态分层门禁 + 11 项负对照）
+- `tests/test_previewer.cjs`（22 项）、`tests/test_preview_multiformat.cjs`（27 项）、`tests/test_preview_display.cjs`（18 项）、`tests/gate_research.cjs`（9 项）收进仓库并接进 `gate_release.py`；`tests/fixtures/wide_2130x474.png` 作为显示契约夹具入库
+- `apps/previewer/LICENSE.txt` / `NOTICE.txt`：随单文件分发的 libpag Apache-2.0 许可证与归属说明
+
+### Changed
+
+- 门户 3 → **2 个工具**：Lottie 播放器与 PAG 播放器两张卡片合并为「本地预览器」一张，新增 `#ui-preview` 自身界面 SVG，删除 3 个只属于旧工具的 symbol；`data-tools`、README 清单、`schema/sources.json`、首图序号同步
+- 旧播放器文件保留在 `apps/` 供回溯，不再作为门户入口、不列入程序清单（README 已写明）
+- 发布门禁 24 → **31 步**（K18 分层门禁、K19 负对照、K20 构建幂等、K21 预览器专项、K22 多格式、K23 显示、K24 教研门禁）；AGENTS 常用命令与 CI step 名同步
+
+### 边界
+
+- 4.33 MB 单文件与启动阶段一次性长任务（内联 wasm 解码）；BMP 预合成类 PAG、WebGL 画面取色不可用；Mac Safari / Windows Firefox / 鸿蒙 ArkWeb 真机矩阵空白。全部实测在 Chromium 156 headless + 已枚举失效类内成立
+
+## v1.5.1 — 2026-12-24（会话所有权修复与常驻测试）
+
+### Fixed
+
+- 内核一个根因带出 3 个可复现缺陷：换代粒度从「清空」提升为「每个新意图」，`openAt` 入口 `newEpoch()`，异步结果携发起时 `e0` 只经 `commit(e0, fn)` 落地，EyeDropper 改用 `e0`、`setPlaying` 同会话唯一驱动，`endSession` 对打开的模态也归还焦点。修复后同代连切 `PAGView/canvas` 恒 1、过期吸色不污染新会话、重复播放每帧仅 1 个 rAF 回调
+- 上游骨架两处缺陷在两个工具同时修：`.fdel` 命中区 24×16 → **24×24**（WCAG 2.5.8 AA）；模态关闭后焦点归还 `btnClear`（不可见时转交 `btnOpen`），不再停在已隐藏的 `confirmCancel`
+
+### Added
+
+- `tests/test_pag_contract.cjs`（23 项）：5 缺陷复验 + **5/5 变异全杀**（从当前产品动态生成，含换代/吸色 e0/唯一驱动/焦点/骨架尺寸）+ 新增入口考验 1/3/5/10 + 上游 Lottie 交叉 + 构建接线静态可核查
+- `tests/test_pag_perf.cjs`（23 项）：空白页对照、长任务分阶段台账、稳态 60 次 rAF/秒与 DOM 写、CLS/INP、4 背景组合态对比度、目标尺寸、CSS 命中率与未命中规则归类、4 视口
+- `verify-standard.py` 常驻「会话换代接线 / 吸色携 e0 / 骨架目标尺寸两工具同时满足」3 条断言与 2 项正对照
+
+### Changed
+
+- 发布门禁 22 → **24 步**（K16 会话所有权契约、K17 性能与 UI 组合态）；AGENTS 常用命令与 CI step 名同步
+
+### 边界
+
+- 启动阶段 50 / 102 / 65 ms 长任务（2.85 MiB wasm 内联解码与首次 flush）、带 BMP 序列帧的 PAG 兼容性、WebGL 画面取色不可用、鸿蒙 ArkWeb 真机矩阵空白，仍为已登记的受控边界，未硬修
+
 ## v1.5.0 — 2026-12-24（新增 PAG 播放器与门户第三张卡片）
 
 ### Added
