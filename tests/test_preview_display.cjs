@@ -1,6 +1,8 @@
 /* 显示缩放 + 进度条无框：专项验证 */
 const { chromium } = require('playwright');
 const fs=require('fs'), path=require('path'), os=require('os');
+const EXE = (process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH))
+  ? process.env.CHROMIUM_PATH : (fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : undefined);
 const ROOT=path.resolve(__dirname,'..');
 const DIR=path.join(ROOT,'tests/fixtures');
 const FILE=process.env.PRODUCT||path.join(ROOT,'apps/previewer/本地预览器.html');
@@ -20,7 +22,7 @@ const geom=p=>p.evaluate(()=>{const el=document.querySelector('#stage canvas, #s
   scroll:[st.scrollWidth,st.clientWidth,st.scrollHeight,st.clientHeight],
   docOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};});
 const setZoom=(p,v)=>p.evaluate(v=>{const s=document.getElementById('selZoom');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));},v);
-(async()=>{const b=await chromium.launch({headless:true,executablePath:'/usr/local/bin/chromium',args:['--no-sandbox']});
+(async()=>{const b=await chromium.launch({headless:true,executablePath:EXE,args:['--no-sandbox']});
 const open=async()=>{const c=await b.newContext({viewport:{width:1280,height:820}});const p=await c.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await p.goto(URL);await p.waitForTimeout(1100);return {c,p,errs}};

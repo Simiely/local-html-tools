@@ -3,3 +3,5 @@ markdown-it-py>=3.0
 jsonschema>=4.20
 beautifulsoup4>=4.12
 Pillow>=10.0
+# tests/test_pag_player.cjs 的 WebGL 截图差分统计
+numpy>=1.26

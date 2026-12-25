@@ -2,6 +2,24 @@
 
 本文件按版本分节，不拆分（单项目规范 §二）。
 
+## v1.6.1 — 2026-12-26（CI 环境漂移修复与教研判据校正）
+
+### Fixed
+
+- 三个新专项脚本硬编码本机 Chromium 路径（`/usr/local/bin/chromium`），CI 上 `CHROMIUM_PATH` 指向 Playwright 缓存、本机路径不存在 → K22/K23/K24 启动失败；统一改为 `CHROMIUM_PATH` 优先、本机路径回退的 `EXE` 常量，并顺手修掉既有 `test_image_fidelity.cjs` 的隐式 `undefined` 回退
+- `tests/reports/` 被 `.gitignore` 排除且未入库，CI checkout 后目录不存在 → K21 打印 22/22 PASS 后写结果文件抛错；改为 `mkdirSync(..., {recursive:true})`
+- `tests/test_pag_player.cjs` 的 WebGL 截图差分用 `numpy`，但 `requirements.txt` 只声明了 Pillow → K14 自 v1.5.0 起在 CI 常红（本地已装故全绿）；补 `numpy>=1.26` 声明
+- 教研门禁 G4 判据要求 Esc 后帧号严格等于 Esc 前帧号，把事件与 rAF 之间一帧合法竞态误判为缺陷（负载下偶发 8/9）；改为「Esc 之后采样恒定且与最终帧/rng 一致」，G5 增加「等首帧真正推进后再采样」，连跑 4 次 9/9
+
+### Added
+
+- `verify-standard.py` 常驻「所有 chromium.launch 脚本必须使用 CHROMIUM_PATH」「截图差分依赖须在 requirements 声明」2 条断言，正对照 15 → **17 项全红**
+- `gate_release.py` 失败时打印脚本内部 FAIL 行（不再只看输出尾部 8 行），便于 CI 定位
+
+### 边界
+
+- 与功能无关：产品哈希仍为 `b3f4d80c…`，门户 2 卡片与线上内容不变；仅修 CI 与测试环境口径
+
 ## v1.6.0 — 2026-12-24（统一本地预览器上线：合并多格式入口与分层重构）
 
 ### Added

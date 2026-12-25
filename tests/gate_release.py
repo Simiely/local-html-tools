@@ -11,7 +11,10 @@ def run(name,cmd,expect):
  m=re.findall(expect,out)
  ok=bool(m) and r.returncode==0
  print(('PASS  ' if ok else 'FAIL  ')+name+'  | '+(m[-1] if m else out.strip()[-220:]).strip())
- if not ok: print('       ---- 输出尾部 ----\n'+'\n'.join(out.strip().split('\n')[-8:]))
+ if not ok:
+  bad=[l for l in out.splitlines() if l.startswith('FAIL')]
+  if bad: print('       ---- 失败项 ----\n'+'\n'.join(bad[-10:]))
+  print('       ---- 输出尾部 ----\n'+'\n'.join(out.strip().split('\n')[-8:]))
  return {'name':name,'ok':ok,'match':m[-1] if m else '','code':r.returncode,'sec':round(time.time()-t,1)}
 
 R=[]

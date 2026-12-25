@@ -3,7 +3,7 @@ const ROOT=require('path').resolve(__dirname,'..');
 const {chromium}=require('playwright');const fs=require('fs');const assert=require('assert');
 const URL='file://'+ROOT+'/apps/image-cropper/图片裁剪工具.html';
 const R=[];const ok=(n,c,d='')=>{R.push({n,p:!!c,d:String(d)});console.log((!!c?'PASS  ':'FAIL  ')+n+(d?'  | '+d:''))};
-const EXE=fs.existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined;
+const EXE=(process.env.CHROMIUM_PATH&&fs.existsSync(process.env.CHROMIUM_PATH))?process.env.CHROMIUM_PATH:(fs.existsSync('/usr/local/bin/chromium')?'/usr/local/bin/chromium':undefined);
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:EXE,args:['--no-sandbox']});
  const c=await b.newContext({viewport:{width:1600,height:1000},acceptDownloads:true});

@@ -2,6 +2,8 @@
    重点：证明"只改加载读图模块"，路由/模块化/UI/会话保持（既有 103 项另跑） */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
+const EXE = (process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH))
+  ? process.env.CHROMIUM_PATH : (fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : undefined);
 const ROOT = path.resolve(__dirname, '..');
 const URL = process.env.TARGET || 'file://' + path.join(ROOT, 'apps/previewer/本地预览器.html');
 const TPL = path.join(ROOT, 'apps/lottie-player/Lottie播放器.html');
@@ -19,7 +21,7 @@ const J = name => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSO
     ip: 0, op: 60, st: 0, bm: 0 }]
 })) });
 (async () => {
-  const b = await chromium.launch({ headless: true, executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox'] });
+  const b = await chromium.launch({ headless: true, executablePath: EXE, args: ['--no-sandbox'] });
   const errs = [], reqs = [];
 
   /* ===== 静态：只改加载读图模块 ===== */
@@ -191,6 +193,7 @@ const J = name => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSO
   await b.close();
   const pass = R.filter(x => x.p).length;
   console.log(`\n==== 以模板改的多格式版 : ${pass}/${R.length} PASS ====`);
+  fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tests/reports/multiformat_result.json'), JSON.stringify(R, null, 2));
   process.exit(pass === R.length ? 0 : 1);
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

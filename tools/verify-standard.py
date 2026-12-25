@@ -221,6 +221,15 @@ def verify(strict=False):
         check(rn.returncode == 0 and '变红' in rn.stdout,
               '分层门禁实跑负对照未全杀')
 
+    # ---- CI 环境漂移：测试脚本不得硬编码本机 Chromium 路径；截图差分依赖须声明 ----
+    for cjs in sorted((ROOT / 'tests').glob('*.cjs')):
+        src_t = cjs.read_text(encoding='utf-8')
+        if 'chromium.launch(' in src_t:
+            check('CHROMIUM_PATH' in src_t,
+                  f'CI 环境漂移：{cjs.name} 的 chromium.launch 未使用 CHROMIUM_PATH（本机路径在 CI 不存在）')
+    check(bool(re.search(r'^numpy>=', text('requirements.txt'), re.M)),
+          'K14 截图差分依赖 numpy 未在 requirements.txt 声明（CI 用 -r requirements.txt 安装）')
+
     # ---- 会话所有权与骨架目标尺寸（PAG / Lottie 共用契约） ----
     pag = ROOT/'apps/pag-player/PAG播放器.html'
     lot = ROOT/'apps/lottie-player/Lottie播放器.html'
@@ -258,6 +267,10 @@ def main():
             ('index.html', 'data-href="apps/previewer/本地预览器.html"', 'data-href="apps/image-cropper/图片裁剪工具.html"', '统一预览器卡片', False),
             ('schema/sources.json', '"truth": "apps/previewer/本地预览器.html"', '"truth": "apps/previewer/不存在.html"', '统一预览器真源', False),
             ('apps/previewer/src/app.js', '  // @layer L1\n  function reduce', '  function reduce', '分层门禁实跑', False),
+            ('tests/test_preview_display.cjs',
+             'const EXE = (process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH))\n  ? process.env.CHROMIUM_PATH : (fs.existsSync(\'/usr/local/bin/chromium\') ? \'/usr/local/bin/chromium\' : undefined);',
+             'const EXE = \'/usr/local/bin/chromium\';', 'CI 环境漂移', False),
+            ('requirements.txt', 'numpy>=1.26', '# numpy>=1.26', '截图差分依赖', False),
         ]
         ok = True
         for rel, pat, rep, kw, is_regex in cases:

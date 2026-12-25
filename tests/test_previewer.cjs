@@ -130,6 +130,7 @@ const pages = (b, w, h) => b.newContext({ viewport: { width: w, height: h } }).t
   await b.close();
   const pass = R.filter(x => x.p).length;
   console.log(`\n==== 本地预览器专项 : ${pass}/${R.length} PASS ====`);
+  fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tests/reports/previewer_result.json'), JSON.stringify(R, null, 2));
   process.exit(pass === R.length ? 0 : 1);
 })().catch(e => { console.error('FATAL', e); process.exit(1); });
